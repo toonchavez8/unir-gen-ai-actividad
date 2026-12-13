@@ -7,7 +7,6 @@ import { DocumentLibrary } from "@/components/editor/document-library";
 import { EditorWorkspace } from "@/components/editor/editor-workspace";
 import { ErrorToast } from "@/components/editor/error-toast";
 import { PendingChangesDialog } from "@/components/editor/pending-changes-dialog";
-import { Button } from "@/components/ui/button";
 import type { DocumentItem, PendingNavigation } from "@/types/document";
 
 export default function Home() {
@@ -20,7 +19,7 @@ export default function Home() {
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentItem | null>(null);
   const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null);
   const [error, setError] = useState("");
 
@@ -161,19 +160,20 @@ export default function Home() {
     }
   }
 
-  async function deleteActiveDocument() {
-    if (!activeDocument) return;
+  async function deleteSelectedDocument() {
+    if (!documentToDelete) return;
+    const deletingActiveDocument = activeDocument?.id === documentToDelete.id;
     setDeleting(true);
     setError("");
     try {
-      const response = await fetch(`/api/documents/${activeDocument.id}`, { method: "DELETE" });
+      const response = await fetch(`/api/documents/${documentToDelete.id}`, { method: "DELETE" });
       if (!response.ok) {
         const result = (await response.json()) as { error?: string };
         throw new Error(result.error ?? "No se pudo eliminar la nota.");
       }
-      setDocuments((current) => current.filter((item) => item.id !== activeDocument.id));
-      setActiveDocument(null);
-      setDeleteDialogOpen(false);
+      setDocuments((current) => current.filter((item) => item.id !== documentToDelete.id));
+      if (deletingActiveDocument) setActiveDocument(null);
+      setDocumentToDelete(null);
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar la nota.");
     } finally {
@@ -203,7 +203,7 @@ export default function Home() {
         onToggleLibrary={() => setLibraryOpen((open) => !open)}
         onTitleChange={setDraftTitle}
         onSave={() => void saveDocument()}
-        onDelete={() => setDeleteDialogOpen(true)}
+        onDelete={() => activeDocument && setDocumentToDelete(activeDocument)}
       />
 
       <DocumentLibrary
@@ -214,6 +214,7 @@ export default function Home() {
         activeDocumentId={activeDocument?.id ?? null}
         onCreate={requestCreateDocument}
         onOpen={(id) => void requestOpenDocument(id)}
+        onDelete={setDocumentToDelete}
         onClose={() => setLibraryOpen(false)}
       />
 
@@ -235,11 +236,14 @@ export default function Home() {
       />
 
       <DeleteDocumentDialog
-        open={deleteDialogOpen && Boolean(activeDocument)}
-        title={activeDocument?.title ?? ""}
+        open={Boolean(documentToDelete)}
+        title={documentToDelete?.title ?? ""}
+        hasUnsavedChanges={Boolean(
+          documentToDelete && documentToDelete.id === activeDocument?.id && hasPendingChanges,
+        )}
         deleting={deleting}
-        onCancel={() => setDeleteDialogOpen(false)}
-        onConfirm={() => void deleteActiveDocument()}
+        onCancel={() => setDocumentToDelete(null)}
+        onConfirm={() => void deleteSelectedDocument()}
       />
 
       <ErrorToast message={error} onClose={() => setError("")} />

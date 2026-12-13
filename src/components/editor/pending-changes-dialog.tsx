@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { FiEdit2, FiSave, FiTrash2 } from "react-icons/fi";
 
 type PendingChangesDialogProps = {
   open: boolean;
@@ -30,9 +31,10 @@ export function PendingChangesDialog({
           Guarda los cambios antes de continuar, descártalos o sigue editando esta nota.
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button onClick={onContinueEditing} variant="ghost">Seguir editando</Button>
-          <Button disabled={saving} onClick={onDiscard} variant="outline">Descartar</Button>
+          <Button onClick={onContinueEditing} variant="ghost"><FiEdit2 aria-hidden="true" /> Seguir editando</Button>
+          <Button disabled={saving} onClick={onDiscard} variant="outline"><FiTrash2 aria-hidden="true" /> Descartar</Button>
           <Button disabled={saving} onClick={onSaveAndContinue}>
+            <FiSave aria-hidden="true" />
             {saving ? "Guardando…" : "Guardar y continuar"}
           </Button>
         </div>

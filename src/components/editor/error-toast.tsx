@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { FiX } from "react-icons/fi";
 
 type ErrorToastProps = {
   message: string;
@@ -14,7 +15,7 @@ export function ErrorToast({ message, onClose }: ErrorToastProps) {
       role="alert"
     >
       {message}
-      <Button aria-label="Cerrar mensaje" onClick={onClose} size="icon" variant="ghost">×</Button>
+      <Button aria-label="Cerrar mensaje" onClick={onClose} size="icon" variant="ghost"><FiX aria-hidden="true" /></Button>
     </div>
   );
 }

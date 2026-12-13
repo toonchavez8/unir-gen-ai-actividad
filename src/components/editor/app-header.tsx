@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { FiFileText, FiMenu, FiSave, FiTrash2 } from "react-icons/fi";
 
 type AppHeaderProps = {
   libraryOpen: boolean;
@@ -33,11 +34,7 @@ export function AppHeader({
         size="icon"
         variant="ghost"
       >
-        <span className="grid w-7 gap-[6px]" aria-hidden="true">
-          <span className="h-0.5 bg-current" />
-          <span className="h-0.5 bg-current" />
-          <span className="h-0.5 bg-current" />
-        </span>
+        <FiMenu aria-hidden="true" size={24} />
       </Button>
 
       <div className="flex h-full items-center border-r border-border px-6 text-sm font-bold tracking-[0.35em]">
@@ -45,7 +42,7 @@ export function AppHeader({
       </div>
 
       <div className="flex min-w-0 items-center gap-3 px-6">
-        <span className="text-2xl text-muted-foreground" aria-hidden="true">▤</span>
+        <FiFileText aria-hidden="true" className="text-muted-foreground" size={22} />
         <div className="grid min-w-0 gap-0.5">
           <span className="text-xs text-muted-foreground">Documento</span>
           {hasDocument ? (
@@ -68,12 +65,13 @@ export function AppHeader({
             <span className="hidden text-xs text-muted-foreground sm:inline">
               {hasPendingChanges ? "Cambios pendientes" : "Todo guardado"}
             </span>
-            <Button aria-label="Eliminar nota" onClick={onDelete} size="icon" variant="ghost">
-              <span aria-hidden="true">▣</span>
+            <Button aria-label="Eliminar nota" className="text-red-500 hover:bg-red-500/10 hover:text-red-400" onClick={onDelete} size="icon" variant="ghost">
+              <FiTrash2 aria-hidden="true" size={19} />
             </Button>
           </>
         )}
         <Button disabled={!hasDocument || !hasPendingChanges || saving} onClick={onSave}>
+          <FiSave aria-hidden="true" size={16} />
           {saving ? "Guardando…" : "Guardar cambios"}
         </Button>
       </div>
