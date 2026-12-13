@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documentRevisions, documents } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
-export async function GET() {
+export const GET = withEditorAuth(async function GET() {
   const db = await getDb();
   const rows = await db.select().from(documents).all();
 
@@ -20,9 +21,9 @@ export async function GET() {
     .sort((a, b) => a.title.localeCompare(b.title, "es"));
 
   return NextResponse.json([mostRecentlyUpdated, ...remaining]);
-}
+});
 
-export async function POST() {
+export const POST = withEditorAuth(async function POST() {
   const now = new Date();
 
   const db = await getDb();
@@ -61,4 +62,4 @@ export async function POST() {
   });
 
   return NextResponse.json(document, { status: 201 });
-}
+});

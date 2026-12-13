@@ -6,6 +6,7 @@ import {
   createMarkdownExport,
   makeContentDisposition,
 } from "@/lib/document-export";
+import { withEditorAuth } from "@/lib/editor-auth";
 import { renderMarkdown } from "@/lib/markdown-renderer";
 import type { ExportFormat } from "@/types/document";
 
@@ -32,7 +33,10 @@ function exportHeaders(
   };
 }
 
-export async function GET(request: Request, context: ExportRouteContext) {
+export const GET = withEditorAuth(async function GET(
+  request: Request,
+  context: ExportRouteContext,
+) {
   const format = new URL(request.url).searchParams.get("format");
   if (!isExportFormat(format)) {
     return Response.json(
@@ -87,4 +91,4 @@ export async function GET(request: Request, context: ExportRouteContext) {
       { status: 500 },
     );
   }
-}
+});

@@ -2,10 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documentLinks, documents } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
 type DocumentLinksRouteContext = { params: Promise<{ id: string }> };
 
-export async function POST(
+export const POST = withEditorAuth(async function POST(
   request: Request,
   context: DocumentLinksRouteContext,
 ) {
@@ -91,4 +92,4 @@ export async function POST(
   }
 
   return NextResponse.json(result, { status: 201 });
-}
+});

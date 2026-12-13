@@ -2,8 +2,9 @@ import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documentRevisions, documents } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
-export async function GET(
+export const GET = withEditorAuth(async function GET(
   _request: Request,
   context: RouteContext<"/api/documents/[id]">,
 ) {
@@ -23,9 +24,9 @@ export async function GET(
   }
 
   return NextResponse.json(document);
-}
+});
 
-export async function PUT(
+export const PUT = withEditorAuth(async function PUT(
   request: Request,
   context: RouteContext<"/api/documents/[id]">,
 ) {
@@ -113,9 +114,9 @@ export async function PUT(
   }
 
   return NextResponse.json(updatedDocument);
-}
+});
 
-export async function DELETE(
+export const DELETE = withEditorAuth(async function DELETE(
   _request: Request,
   context: RouteContext<"/api/documents/[id]">,
 ) {
@@ -134,4 +135,4 @@ export async function DELETE(
   }
 
   return new Response(null, { status: 204 });
-}
+});

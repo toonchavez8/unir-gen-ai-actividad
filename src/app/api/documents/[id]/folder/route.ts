@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documents, folders } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
 type DocumentFolderRouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(
+export const PATCH = withEditorAuth(async function PATCH(
   request: Request,
   context: DocumentFolderRouteContext,
 ) {
@@ -67,4 +68,4 @@ export async function PATCH(
   }
 
   return NextResponse.json(document);
-}
+});

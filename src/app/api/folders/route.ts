@@ -3,14 +3,15 @@ import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { folders } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
-export async function GET() {
+export const GET = withEditorAuth(async function GET() {
   const db = await getDb();
   const rows = await db.select().from(folders).orderBy(asc(folders.name)).all();
   return NextResponse.json(rows, { headers: { "Cache-Control": "no-store" } });
-}
+});
 
-export async function POST(request: Request) {
+export const POST = withEditorAuth(async function POST(request: Request) {
   let payload: unknown;
 
   try {
@@ -73,4 +74,4 @@ export async function POST(request: Request) {
 
   await db.insert(folders).values(folder).run();
   return NextResponse.json(folder, { status: 201 });
-}
+});

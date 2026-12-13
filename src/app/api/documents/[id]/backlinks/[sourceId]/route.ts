@@ -2,12 +2,16 @@ import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documentLinks } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
 type BacklinkRouteContext = {
   params: Promise<{ id: string; sourceId: string }>;
 };
 
-export async function DELETE(_request: Request, context: BacklinkRouteContext) {
+export const DELETE = withEditorAuth(async function DELETE(
+  _request: Request,
+  context: BacklinkRouteContext,
+) {
   const { id: targetId, sourceId } = await context.params;
   const db = await getDb();
   const [deletedLink] = await db
@@ -28,4 +32,4 @@ export async function DELETE(_request: Request, context: BacklinkRouteContext) {
   }
 
   return new Response(null, { status: 204 });
-}
+});

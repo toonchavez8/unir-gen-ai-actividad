@@ -1,3 +1,4 @@
+import { withEditorAuth } from "@/lib/editor-auth";
 import { renderMarkdown } from "@/lib/markdown-renderer";
 
 type PreviewRequest = {
@@ -20,7 +21,7 @@ function isPreviewRequest(value: unknown): value is PreviewRequest {
   );
 }
 
-export async function POST(request: Request) {
+export const POST = withEditorAuth(async function POST(request: Request) {
   let body: unknown;
 
   try {
@@ -55,4 +56,4 @@ export async function POST(request: Request) {
       { status: 500 },
     );
   }
-}
+});

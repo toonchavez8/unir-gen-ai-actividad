@@ -2,10 +2,14 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documents, folders } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
 type FolderRouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, context: FolderRouteContext) {
+export const PATCH = withEditorAuth(async function PATCH(
+  request: Request,
+  context: FolderRouteContext,
+) {
   const { id } = await context.params;
   let payload: unknown;
 
@@ -95,9 +99,12 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
     .returning();
 
   return NextResponse.json(updatedFolder);
-}
+});
 
-export async function DELETE(_request: Request, context: FolderRouteContext) {
+export const DELETE = withEditorAuth(async function DELETE(
+  _request: Request,
+  context: FolderRouteContext,
+) {
   const { id } = await context.params;
   const db = await getDb();
   const folder = db.transaction((tx) => {
@@ -130,4 +137,4 @@ export async function DELETE(_request: Request, context: FolderRouteContext) {
   }
 
   return NextResponse.json({ id: folder.id, parentId: folder.parentId });
-}
+});

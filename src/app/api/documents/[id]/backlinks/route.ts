@@ -2,10 +2,14 @@ import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { documentLinks, documents } from "@/lib/db/schema";
+import { withEditorAuth } from "@/lib/editor-auth";
 
 type BacklinksRouteContext = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, context: BacklinksRouteContext) {
+export const GET = withEditorAuth(async function GET(
+  _request: Request,
+  context: BacklinksRouteContext,
+) {
   const { id: targetId } = await context.params;
   const db = await getDb();
   const target = await db
@@ -29,4 +33,4 @@ export async function GET(_request: Request, context: BacklinksRouteContext) {
   return NextResponse.json(backlinks, {
     headers: { "Cache-Control": "no-store" },
   });
-}
+});
