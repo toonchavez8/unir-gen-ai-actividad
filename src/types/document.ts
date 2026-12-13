@@ -19,7 +19,8 @@ export type IncomingDocumentLink = {
   sourceTitle: string;
 };
 
-export type PendingNavigation = { kind: "create" } | { kind: "open"; id: string };
+export type PendingNavigation =
+  { kind: "create" } | { kind: "open"; id: string };
 
 export type EditorViewMode = "edit" | "split" | "preview";
 

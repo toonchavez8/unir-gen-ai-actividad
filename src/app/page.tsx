@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PanelImperativeHandle } from "react-resizable-panels";
 import { AppHeader } from "@/components/editor/app-header";
 import { DeleteDocumentDialog } from "@/components/editor/delete-document-dialog";
 import { DocumentLibrary } from "@/components/editor/document-library";
@@ -8,7 +9,6 @@ import { EditorWorkspace } from "@/components/editor/editor-workspace";
 import { ErrorToast } from "@/components/editor/error-toast";
 import { PendingChangesDialog } from "@/components/editor/pending-changes-dialog";
 import { RevisionHistoryDialog } from "@/components/editor/revision-history-dialog";
-import type { PanelImperativeHandle } from "react-resizable-panels";
 import type {
   DocumentItem,
   DocumentRevision,
@@ -21,7 +21,9 @@ import type {
 export default function Home() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
-  const [activeDocument, setActiveDocument] = useState<DocumentItem | null>(null);
+  const [activeDocument, setActiveDocument] = useState<DocumentItem | null>(
+    null,
+  );
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -31,15 +33,19 @@ export default function Home() {
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [documentToDelete, setDocumentToDelete] = useState<DocumentItem | null>(null);
-  const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null);
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentItem | null>(
+    null,
+  );
+  const [pendingNavigation, setPendingNavigation] =
+    useState<PendingNavigation | null>(null);
   const [revisionHistoryOpen, setRevisionHistoryOpen] = useState(false);
   const [error, setError] = useState("");
   const sidebarPanelRef = useRef<PanelImperativeHandle | null>(null);
 
   const hasPendingChanges = Boolean(
     activeDocument &&
-      (draftTitle !== activeDocument.title || draftBody !== activeDocument.body),
+      (draftTitle !== activeDocument.title ||
+        draftBody !== activeDocument.body),
   );
 
   function toggleSidebar() {
@@ -50,8 +56,14 @@ export default function Home() {
   }
 
   useEffect(() => {
-    setDraftTitle(activeDocument?.title ?? "");
-    setDraftBody(activeDocument?.body ?? "");
+    if (!activeDocument?.id) {
+      setDraftTitle("");
+      setDraftBody("");
+      return;
+    }
+
+    setDraftTitle(activeDocument.title);
+    setDraftBody(activeDocument.body);
   }, [activeDocument?.id, activeDocument?.title, activeDocument?.body]);
 
   const loadDocuments = useCallback(async () => {
@@ -61,14 +73,18 @@ export default function Home() {
         fetch("/api/documents", { cache: "no-store" }),
         fetch("/api/folders", { cache: "no-store" }),
       ]);
-      if (!documentsResponse.ok || !foldersResponse.ok) throw new Error("Could not load library");
+      if (!documentsResponse.ok || !foldersResponse.ok)
+        throw new Error("Could not load library");
       const [items, folderItems] = await Promise.all([
         documentsResponse.json() as Promise<DocumentItem[]>,
         foldersResponse.json() as Promise<FolderItem[]>,
       ]);
       setDocuments(items);
       setFolders(folderItems);
-      if (activeDocument && !items.some((item) => item.id === activeDocument.id)) {
+      if (
+        activeDocument &&
+        !items.some((item) => item.id === activeDocument.id)
+      ) {
         setActiveDocument(null);
       }
     } catch {
@@ -85,7 +101,9 @@ export default function Home() {
   async function performOpenDocument(id: string) {
     setError("");
     try {
-      const response = await fetch(`/api/documents/${id}`, { cache: "no-store" });
+      const response = await fetch(`/api/documents/${id}`, {
+        cache: "no-store",
+      });
       if (!response.ok) throw new Error("Could not open document");
       const document = (await response.json()) as DocumentItem;
       setActiveDocument(document);
@@ -129,9 +147,9 @@ export default function Home() {
       const document = (await response.json()) as DocumentItem;
       setDocuments((current) => [
         document,
-        ...current.filter((item) => item.id !== document.id).sort((a, b) =>
-          a.title.localeCompare(b.title, "es"),
-        ),
+        ...current
+          .filter((item) => item.id !== document.id)
+          .sort((a, b) => a.title.localeCompare(b.title, "es")),
       ]);
       setActiveDocument(document);
     } catch {
@@ -151,12 +169,18 @@ export default function Home() {
       });
       const result = (await response.json()) as FolderItem | { error: string };
       if (!response.ok || !("id" in result)) {
-        throw new Error("error" in result ? result.error : "No se pudo crear la carpeta.");
+        throw new Error(
+          "error" in result ? result.error : "No se pudo crear la carpeta.",
+        );
       }
       setFolders((current) => [...current, result]);
       return true;
     } catch (createError) {
-      setError(createError instanceof Error ? createError.message : "No se pudo crear la carpeta.");
+      setError(
+        createError instanceof Error
+          ? createError.message
+          : "No se pudo crear la carpeta.",
+      );
       return false;
     }
   }
@@ -164,63 +188,110 @@ export default function Home() {
   async function moveDocument(documentId: string, folderId: string | null) {
     setError("");
     try {
-      const response = await fetch(`/api/documents/${encodeURIComponent(documentId)}/folder`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folderId }),
-      });
-      const result = (await response.json()) as DocumentItem | { error: string };
+      const response = await fetch(
+        `/api/documents/${encodeURIComponent(documentId)}/folder`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ folderId }),
+        },
+      );
+      const result = (await response.json()) as
+        | DocumentItem
+        | { error: string };
       if (!response.ok || !("id" in result)) {
-        throw new Error("error" in result ? result.error : "No se pudo mover la nota.");
+        throw new Error(
+          "error" in result ? result.error : "No se pudo mover la nota.",
+        );
       }
-      setDocuments((current) => current.map((item) => (item.id === result.id ? result : item)));
+      setDocuments((current) =>
+        current.map((item) => (item.id === result.id ? result : item)),
+      );
       setActiveDocument((current) =>
-        current?.id === result.id ? { ...current, folderId: result.folderId } : current,
+        current?.id === result.id
+          ? { ...current, folderId: result.folderId }
+          : current,
       );
     } catch (moveError) {
-      setError(moveError instanceof Error ? moveError.message : "No se pudo mover la nota.");
+      setError(
+        moveError instanceof Error
+          ? moveError.message
+          : "No se pudo mover la nota.",
+      );
     }
   }
 
   async function moveFolder(folderId: string, parentId: string | null) {
     setError("");
     try {
-      const response = await fetch(`/api/folders/${encodeURIComponent(folderId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ parentId }),
-      });
+      const response = await fetch(
+        `/api/folders/${encodeURIComponent(folderId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ parentId }),
+        },
+      );
       const result = (await response.json()) as FolderItem | { error: string };
       if (!response.ok || !("id" in result)) {
-        throw new Error("error" in result ? result.error : "No se pudo mover la carpeta.");
+        throw new Error(
+          "error" in result ? result.error : "No se pudo mover la carpeta.",
+        );
       }
-      setFolders((current) => current.map((item) => (item.id === result.id ? result : item)));
+      setFolders((current) =>
+        current.map((item) => (item.id === result.id ? result : item)),
+      );
     } catch (moveError) {
-      setError(moveError instanceof Error ? moveError.message : "No se pudo mover la carpeta.");
+      setError(
+        moveError instanceof Error
+          ? moveError.message
+          : "No se pudo mover la carpeta.",
+      );
     }
   }
 
   async function deleteFolder(folder: FolderItem) {
     setError("");
     try {
-      const response = await fetch(`/api/folders/${encodeURIComponent(folder.id)}`, { method: "DELETE" });
-      const result = (await response.json()) as { id: string; parentId: string | null } | { error: string };
+      const response = await fetch(
+        `/api/folders/${encodeURIComponent(folder.id)}`,
+        { method: "DELETE" },
+      );
+      const result = (await response.json()) as
+        | { id: string; parentId: string | null }
+        | { error: string };
       if (!response.ok || !("id" in result)) {
-        throw new Error("error" in result ? result.error : "No se pudo eliminar la carpeta.");
+        throw new Error(
+          "error" in result ? result.error : "No se pudo eliminar la carpeta.",
+        );
       }
       setFolders((current) =>
         current
           .filter((item) => item.id !== result.id)
-          .map((item) => (item.parentId === result.id ? { ...item, parentId: result.parentId } : item)),
+          .map((item) =>
+            item.parentId === result.id
+              ? { ...item, parentId: result.parentId }
+              : item,
+          ),
       );
       setDocuments((current) =>
-        current.map((item) => (item.folderId === result.id ? { ...item, folderId: result.parentId } : item)),
+        current.map((item) =>
+          item.folderId === result.id
+            ? { ...item, folderId: result.parentId }
+            : item,
+        ),
       );
       setActiveDocument((current) =>
-        current?.folderId === result.id ? { ...current, folderId: result.parentId } : current,
+        current?.folderId === result.id
+          ? { ...current, folderId: result.parentId }
+          : current,
       );
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar la carpeta.");
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "No se pudo eliminar la carpeta.",
+      );
     }
   }
 
@@ -247,15 +318,22 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: draftTitle, body: draftBody }),
       });
-      const result = (await response.json()) as DocumentItem | { error: string };
+      const result = (await response.json()) as
+        | DocumentItem
+        | { error: string };
       if (!response.ok || !("id" in result)) {
-        throw new Error("error" in result ? result.error : "No se pudo guardar la nota.");
+        throw new Error(
+          "error" in result ? result.error : "No se pudo guardar la nota.",
+        );
       }
 
       setActiveDocument(result);
       setDocuments((current) => {
         const remaining = current.filter((item) => item.id !== result.id);
-        return [result, ...remaining.sort((a, b) => a.title.localeCompare(b.title, "es"))];
+        return [
+          result,
+          ...remaining.sort((a, b) => a.title.localeCompare(b.title, "es")),
+        ];
       });
       return true;
     } catch (saveError) {
@@ -274,7 +352,9 @@ export default function Home() {
     if (!activeDocument || revision.documentId !== activeDocument.id) return;
     if (
       hasPendingChanges &&
-      !window.confirm("Hay cambios sin guardar. ¿Quieres reemplazar el borrador con esta revisión?")
+      !window.confirm(
+        "Hay cambios sin guardar. ¿Quieres reemplazar el borrador con esta revisión?",
+      )
     ) {
       return;
     }
@@ -303,16 +383,24 @@ export default function Home() {
     setDeleting(true);
     setError("");
     try {
-      const response = await fetch(`/api/documents/${documentToDelete.id}`, { method: "DELETE" });
+      const response = await fetch(`/api/documents/${documentToDelete.id}`, {
+        method: "DELETE",
+      });
       if (!response.ok) {
         const result = (await response.json()) as { error?: string };
         throw new Error(result.error ?? "No se pudo eliminar la nota.");
       }
-      setDocuments((current) => current.filter((item) => item.id !== documentToDelete.id));
+      setDocuments((current) =>
+        current.filter((item) => item.id !== documentToDelete.id),
+      );
       if (deletingActiveDocument) setActiveDocument(null);
       setDocumentToDelete(null);
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar la nota.");
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : "No se pudo eliminar la nota.",
+      );
     } finally {
       setDeleting(false);
     }
@@ -366,8 +454,12 @@ export default function Home() {
             onOpen={(id) => void requestOpenDocument(id)}
             onDelete={setDocumentToDelete}
             onDeleteFolder={(folder) => void deleteFolder(folder)}
-            onMoveDocument={async (documentId, folderId) => moveDocument(documentId, folderId)}
-            onMoveFolder={async (folderId, parentId) => moveFolder(folderId, parentId)}
+            onMoveDocument={async (documentId, folderId) =>
+              moveDocument(documentId, folderId)
+            }
+            onMoveFolder={async (folderId, parentId) =>
+              moveFolder(folderId, parentId)
+            }
           />
         }
         documentId={activeDocument?.id ?? null}
@@ -400,7 +492,9 @@ export default function Home() {
         open={Boolean(documentToDelete)}
         title={documentToDelete?.title ?? ""}
         hasUnsavedChanges={Boolean(
-          documentToDelete && documentToDelete.id === activeDocument?.id && hasPendingChanges,
+          documentToDelete &&
+            documentToDelete.id === activeDocument?.id &&
+            hasPendingChanges,
         )}
         deleting={deleting}
         onCancel={() => setDocumentToDelete(null)}

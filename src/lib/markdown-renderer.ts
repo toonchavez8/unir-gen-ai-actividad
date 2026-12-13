@@ -1,6 +1,6 @@
-import MarkdownIt from "markdown-it";
 import hljs from "highlight.js/lib/core";
 import javascript from "highlight.js/lib/languages/javascript";
+import MarkdownIt from "markdown-it";
 import sanitizeHtml from "sanitize-html";
 
 hljs.registerLanguage("javascript", javascript);
@@ -38,7 +38,10 @@ function getAllowedHttpUrl(value: string | undefined): string | null {
 
   try {
     const url = new URL(value);
-    if ((url.protocol !== "http:" && url.protocol !== "https:") || !url.hostname) {
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !url.hostname
+    ) {
       return null;
     }
     return url.href;
@@ -82,7 +85,7 @@ function sanitizeRenderedHtml(html: string): string {
     allowProtocolRelative: false,
     nestingLimit: 30,
     transformTags: {
-      a: (_tagName, attributes) => {
+      a: (_tagName, attributes): sanitizeHtml.Tag => {
         const href = getAllowedHttpUrl(attributes.href);
         if (!href) return { tagName: "span", attribs: {} };
 
@@ -95,7 +98,7 @@ function sanitizeRenderedHtml(html: string): string {
           },
         };
       },
-      code: (_tagName, attributes) => {
+      code: (_tagName, attributes): sanitizeHtml.Tag => {
         const languageClass = attributes.class
           ?.split(/\s+/)
           .find((className) => className.startsWith("language-"));
@@ -110,12 +113,13 @@ function sanitizeRenderedHtml(html: string): string {
           attribs: { class: `language-${language} hljs` },
         };
       },
-      span: (_tagName, attributes) => {
+      span: (_tagName, attributes): sanitizeHtml.Tag => {
         const classNames = (attributes.class ?? "")
           .split(/\s+/)
           .filter(
             (className) =>
-              className.startsWith("hljs-") || supportedHighlightClasses.has(className),
+              className.startsWith("hljs-") ||
+              supportedHighlightClasses.has(className),
           );
 
         return {

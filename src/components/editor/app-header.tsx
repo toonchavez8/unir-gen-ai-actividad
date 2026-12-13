@@ -1,7 +1,6 @@
-import { Button } from "@/components/ui/button";
 import {
-  FiColumns,
   FiClock,
+  FiColumns,
   FiDownload,
   FiEdit3,
   FiEye,
@@ -10,6 +9,7 @@ import {
   FiSave,
   FiTrash2,
 } from "react-icons/fi";
+import { Button } from "@/components/ui/button";
 import type { EditorViewMode, ExportFormat } from "@/types/document";
 
 type AppHeaderProps = {
@@ -50,7 +50,9 @@ export function AppHeader({
   return (
     <header className="z-20 flex h-[72px] shrink-0 items-center border-b border-border bg-topbar">
       <Button
-        aria-label={libraryCollapsed ? "Expandir biblioteca" : "Minimizar biblioteca"}
+        aria-label={
+          libraryCollapsed ? "Expandir biblioteca" : "Minimizar biblioteca"
+        }
         aria-expanded={!libraryCollapsed}
         className="h-full w-[72px] shrink-0 rounded-none"
         onClick={onToggleLibrary}
@@ -64,7 +66,10 @@ export function AppHeader({
         MARKDOWN
       </div>
 
-      <nav aria-label="Modo de vista" className="flex items-center gap-0.5 px-1 sm:gap-1 sm:px-2">
+      <nav
+        aria-label="Modo de vista"
+        className="flex items-center gap-0.5 px-1 sm:gap-1 sm:px-2"
+      >
         <Button
           aria-pressed={viewMode === "edit"}
           onClick={() => onViewModeChange("edit")}
@@ -73,7 +78,8 @@ export function AppHeader({
           variant={viewMode === "edit" ? "secondary" : "ghost"}
           className="px-2"
         >
-          <FiEdit3 aria-hidden="true" /> <span className="sr-only xl:not-sr-only">Editar</span>
+          <FiEdit3 aria-hidden="true" />{" "}
+          <span className="sr-only xl:not-sr-only">Editar</span>
         </Button>
         <Button
           aria-pressed={viewMode === "split"}
@@ -83,7 +89,8 @@ export function AppHeader({
           variant={viewMode === "split" ? "secondary" : "ghost"}
           className="px-2"
         >
-          <FiColumns aria-hidden="true" /> <span className="sr-only xl:not-sr-only">Dividida</span>
+          <FiColumns aria-hidden="true" />{" "}
+          <span className="sr-only xl:not-sr-only">Dividida</span>
         </Button>
         <Button
           aria-pressed={viewMode === "preview"}
@@ -93,12 +100,17 @@ export function AppHeader({
           variant={viewMode === "preview" ? "secondary" : "ghost"}
           className="px-2"
         >
-          <FiEye aria-hidden="true" /> <span className="sr-only xl:not-sr-only">Vista previa</span>
+          <FiEye aria-hidden="true" />{" "}
+          <span className="sr-only xl:not-sr-only">Vista previa</span>
         </Button>
       </nav>
 
       <div className="flex min-w-0 items-center gap-3 px-6">
-        <FiFileText aria-hidden="true" className="text-muted-foreground" size={22} />
+        <FiFileText
+          aria-hidden="true"
+          className="text-muted-foreground"
+          size={22}
+        />
         <div className="grid min-w-0 gap-0.5">
           <span className="text-xs text-muted-foreground">Documento</span>
           {hasDocument ? (
@@ -110,7 +122,9 @@ export function AppHeader({
               value={title}
             />
           ) : (
-            <strong className="max-w-[32vw] truncate text-sm font-medium">Sin nota abierta</strong>
+            <strong className="max-w-[32vw] truncate text-sm font-medium">
+              Sin nota abierta
+            </strong>
           )}
         </div>
       </div>
@@ -133,7 +147,9 @@ export function AppHeader({
               className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               disabled={!hasDocument || saving}
               id="export-format"
-              onChange={(event) => onExportFormatChange(event.target.value as ExportFormat)}
+              onChange={(event) =>
+                onExportFormatChange(event.target.value as ExportFormat)
+              }
               value={exportFormat}
             >
               <option value="html">HTML</option>
@@ -163,7 +179,13 @@ export function AppHeader({
             >
               <FiClock aria-hidden="true" size={18} />
             </Button>
-            <Button aria-label="Eliminar nota" className="text-red-500 hover:bg-red-500/10 hover:text-red-400" onClick={onDelete} size="icon" variant="ghost">
+            <Button
+              aria-label="Eliminar nota"
+              className="text-red-500 hover:bg-red-500/10 hover:text-red-400"
+              onClick={onDelete}
+              size="icon"
+              variant="ghost"
+            >
               <FiTrash2 aria-hidden="true" size={19} />
             </Button>
           </>

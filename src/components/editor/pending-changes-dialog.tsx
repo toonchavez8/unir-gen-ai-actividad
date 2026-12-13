@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
 import { FiEdit2, FiSave, FiTrash2 } from "react-icons/fi";
+import { Button } from "@/components/ui/button";
 
 type PendingChangesDialogProps = {
   open: boolean;
@@ -26,13 +26,20 @@ export function PendingChangesDialog({
         className="w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-2xl"
         role="dialog"
       >
-        <h2 id="pending-title" className="text-lg font-semibold">Cambios sin guardar</h2>
+        <h2 id="pending-title" className="text-lg font-semibold">
+          Cambios sin guardar
+        </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Guarda los cambios antes de continuar, descártalos o sigue editando esta nota.
+          Guarda los cambios antes de continuar, descártalos o sigue editando
+          esta nota.
         </p>
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button onClick={onContinueEditing} variant="ghost"><FiEdit2 aria-hidden="true" /> Seguir editando</Button>
-          <Button disabled={saving} onClick={onDiscard} variant="outline"><FiTrash2 aria-hidden="true" /> Descartar</Button>
+          <Button onClick={onContinueEditing} variant="ghost">
+            <FiEdit2 aria-hidden="true" /> Seguir editando
+          </Button>
+          <Button disabled={saving} onClick={onDiscard} variant="outline">
+            <FiTrash2 aria-hidden="true" /> Descartar
+          </Button>
           <Button disabled={saving} onClick={onSaveAndContinue}>
             <FiSave aria-hidden="true" />
             {saving ? "Guardando…" : "Guardar y continuar"}

@@ -5,23 +5,35 @@ import { documents, folders } from "@/lib/db/schema";
 
 type DocumentFolderRouteContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: Request, context: DocumentFolderRouteContext) {
+export async function PATCH(
+  request: Request,
+  context: DocumentFolderRouteContext,
+) {
   const { id } = await context.params;
   let payload: unknown;
 
   try {
     payload = await request.json();
   } catch {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es válido." },
+      { status: 400 },
+    );
   }
 
   if (!payload || typeof payload !== "object" || !("folderId" in payload)) {
-    return NextResponse.json({ error: "Indica la carpeta de destino." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Indica la carpeta de destino." },
+      { status: 400 },
+    );
   }
 
   const { folderId } = payload as { folderId?: unknown };
   if (folderId !== null && typeof folderId !== "string") {
-    return NextResponse.json({ error: "La carpeta de destino no es válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "La carpeta de destino no es válida." },
+      { status: 400 },
+    );
   }
 
   if (typeof folderId === "string") {
@@ -32,7 +44,10 @@ export async function PATCH(request: Request, context: DocumentFolderRouteContex
       .limit(1);
 
     if (!folder) {
-      return NextResponse.json({ error: "La carpeta de destino no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "La carpeta de destino no existe." },
+        { status: 404 },
+      );
     }
   }
 
@@ -43,7 +58,10 @@ export async function PATCH(request: Request, context: DocumentFolderRouteContex
     .returning();
 
   if (!document) {
-    return NextResponse.json({ error: "No se encontró la nota." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontró la nota." },
+      { status: 404 },
+    );
   }
 
   return NextResponse.json(document);

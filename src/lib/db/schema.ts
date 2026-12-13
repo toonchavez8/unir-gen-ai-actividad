@@ -1,4 +1,11 @@
-import { foreignKey, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  foreignKey,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const folders = sqliteTable(
   "folders",
@@ -9,7 +16,10 @@ export const folders = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => ({
-    parentReference: foreignKey({ columns: [table.parentId], foreignColumns: [table.id] }).onDelete("restrict"),
+    parentReference: foreignKey({
+      columns: [table.parentId],
+      foreignColumns: [table.id],
+    }).onDelete("restrict"),
   }),
 );
 
@@ -17,7 +27,9 @@ export const documents = sqliteTable("documents", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   body: text("body").notNull().default(""),
-  folderId: text("folder_id").references(() => folders.id, { onDelete: "set null" }),
+  folderId: text("folder_id").references(() => folders.id, {
+    onDelete: "set null",
+  }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
@@ -33,7 +45,9 @@ export const documentLinks = sqliteTable(
       .references(() => documents.id, { onDelete: "cascade" }),
   },
   (table) => ({
-    sourceTargetPrimaryKey: primaryKey({ columns: [table.sourceId, table.targetId] }),
+    sourceTargetPrimaryKey: primaryKey({
+      columns: [table.sourceId, table.targetId],
+    }),
   }),
 );
 
@@ -50,10 +64,9 @@ export const documentRevisions = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => ({
-    documentVersionUnique: uniqueIndex("document_revisions_document_version_unique").on(
-      table.documentId,
-      table.version,
-    ),
+    documentVersionUnique: uniqueIndex(
+      "document_revisions_document_version_unique",
+    ).on(table.documentId, table.version),
   }),
 );
 

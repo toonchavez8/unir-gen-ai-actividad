@@ -1,5 +1,5 @@
-import { asc, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { folders } from "@/lib/db/schema";
@@ -15,11 +15,17 @@ export async function POST(request: Request) {
   try {
     payload = await request.json();
   } catch {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es válido." },
+      { status: 400 },
+    );
   }
 
   if (!payload || typeof payload !== "object") {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es válido." },
+      { status: 400 },
+    );
   }
 
   const { name, parentId } = payload as { name?: unknown; parentId?: unknown };
@@ -27,11 +33,17 @@ export async function POST(request: Request) {
   const normalizedParentId = parentId === undefined ? null : parentId;
 
   if (!trimmedName) {
-    return NextResponse.json({ error: "El nombre de la carpeta no puede estar vacío." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El nombre de la carpeta no puede estar vacío." },
+      { status: 400 },
+    );
   }
 
   if (normalizedParentId !== null && typeof normalizedParentId !== "string") {
-    return NextResponse.json({ error: "La carpeta padre no es válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "La carpeta padre no es válida." },
+      { status: 400 },
+    );
   }
 
   if (typeof normalizedParentId === "string") {
@@ -42,7 +54,10 @@ export async function POST(request: Request) {
       .limit(1);
 
     if (!parent) {
-      return NextResponse.json({ error: "La carpeta padre no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "La carpeta padre no existe." },
+        { status: 404 },
+      );
     }
   }
 

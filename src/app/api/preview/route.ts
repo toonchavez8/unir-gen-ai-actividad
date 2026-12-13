@@ -26,11 +26,17 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "El cuerpo de la solicitud no es JSON válido." }, { status: 400 });
+    return Response.json(
+      { error: "El cuerpo de la solicitud no es JSON válido." },
+      { status: 400 },
+    );
   }
 
   if (!isPreviewRequest(body)) {
-    return Response.json({ error: "La solicitud de previsualización no es válida." }, { status: 400 });
+    return Response.json(
+      { error: "La solicitud de previsualización no es válida." },
+      { status: 400 },
+    );
   }
 
   try {
@@ -44,6 +50,9 @@ export async function POST(request: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {
-    return Response.json({ error: "No se pudo generar la vista previa." }, { status: 500 });
+    return Response.json(
+      { error: "No se pudo generar la vista previa." },
+      { status: 500 },
+    );
   }
 }

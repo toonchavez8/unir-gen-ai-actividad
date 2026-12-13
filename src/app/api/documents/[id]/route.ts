@@ -15,7 +15,10 @@ export async function GET(
     .limit(1);
 
   if (!document) {
-    return NextResponse.json({ error: "No se encontro la nota." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontro la nota." },
+      { status: 404 },
+    );
   }
 
   return NextResponse.json(document);
@@ -31,21 +34,33 @@ export async function PUT(
   try {
     payload = await request.json();
   } catch {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es valido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es valido." },
+      { status: 400 },
+    );
   }
 
   if (!payload || typeof payload !== "object") {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es valido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es valido." },
+      { status: 400 },
+    );
   }
 
   const { title, body } = payload as { title?: unknown; body?: unknown };
 
   if (typeof title !== "string" || !title.trim()) {
-    return NextResponse.json({ error: "El titulo no puede estar vacio." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El titulo no puede estar vacio." },
+      { status: 400 },
+    );
   }
 
   if (typeof body !== "string") {
-    return NextResponse.json({ error: "El contenido de la nota no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El contenido de la nota no es válido." },
+      { status: 400 },
+    );
   }
 
   const now = new Date();
@@ -89,7 +104,10 @@ export async function PUT(
   });
 
   if (!updatedDocument) {
-    return NextResponse.json({ error: "No se encontro la nota." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontro la nota." },
+      { status: 404 },
+    );
   }
 
   return NextResponse.json(updatedDocument);
@@ -106,7 +124,10 @@ export async function DELETE(
     .returning({ id: documents.id });
 
   if (!deletedDocument) {
-    return NextResponse.json({ error: "No se encontro la nota." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontro la nota." },
+      { status: 404 },
+    );
   }
 
   return new Response(null, { status: 204 });

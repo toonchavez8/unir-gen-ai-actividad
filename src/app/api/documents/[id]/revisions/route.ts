@@ -16,7 +16,10 @@ export async function GET(_request: Request, context: RevisionRouteContext) {
     .limit(1);
 
   if (!document) {
-    return NextResponse.json({ error: "No se encontró la nota." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontró la nota." },
+      { status: 404 },
+    );
   }
 
   const revisions = await db

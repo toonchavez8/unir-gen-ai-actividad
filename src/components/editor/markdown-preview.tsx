@@ -24,9 +24,15 @@ type PreviewResponse = {
   requestId: number;
 };
 
-export function MarkdownPreview({ documentId, markdown }: MarkdownPreviewProps) {
-  const [renderedPreview, setRenderedPreview] = useState<RenderedPreview | null>(null);
-  const [failedPreview, setFailedPreview] = useState<PreviewFailure | null>(null);
+export function MarkdownPreview({
+  documentId,
+  markdown,
+}: MarkdownPreviewProps) {
+  const [renderedPreview, setRenderedPreview] =
+    useState<RenderedPreview | null>(null);
+  const [failedPreview, setFailedPreview] = useState<PreviewFailure | null>(
+    null,
+  );
   const [updating, setUpdating] = useState(false);
   const requestCounter = useRef(0);
   const latestInput = useRef({ documentId, markdown });
@@ -57,17 +63,13 @@ export function MarkdownPreview({ documentId, markdown }: MarkdownPreviewProps) 
     setFailedPreview(null);
     setUpdating(true);
 
-    const timeoutId = window.setTimeout(() => {
-      void renderDraft();
-    }, 300);
-
-    async function renderDraft() {
+    async function renderDraft(id: string) {
       try {
         const response = await fetch("/api/preview", {
           method: "POST",
           cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ documentId, markdown, requestId }),
+          body: JSON.stringify({ documentId: id, markdown, requestId }),
           signal: controller.signal,
         });
 
@@ -77,43 +79,47 @@ export function MarkdownPreview({ documentId, markdown }: MarkdownPreviewProps) 
 
         if (
           requestCounter.current !== requestId ||
-          currentInput.documentId !== documentId ||
+          currentInput.documentId !== id ||
           currentInput.markdown !== markdown
         ) {
           return;
         }
 
         if (
-          result.documentId !== documentId ||
+          result.documentId !== id ||
           result.requestId !== requestId ||
           typeof result.html !== "string"
         ) {
           throw new Error("Preview response did not match the current draft");
         }
 
-        setRenderedPreview({ documentId, markdown, html: result.html });
+        setRenderedPreview({ documentId: id, markdown, html: result.html });
       } catch {
         if (controller.signal.aborted) return;
 
         const currentInput = latestInput.current;
         if (
           requestCounter.current === requestId &&
-          currentInput.documentId === documentId &&
+          currentInput.documentId === id &&
           currentInput.markdown === markdown
         ) {
-          setFailedPreview({ documentId, markdown });
+          setFailedPreview({ documentId: id, markdown });
         }
       } finally {
         const currentInput = latestInput.current;
         if (
           requestCounter.current === requestId &&
-          currentInput.documentId === documentId &&
+          currentInput.documentId === id &&
           currentInput.markdown === markdown
         ) {
           setUpdating(false);
         }
       }
     }
+
+    const timeoutId = window.setTimeout(() => {
+      void renderDraft(documentId);
+    }, 300);
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -123,12 +129,18 @@ export function MarkdownPreview({ documentId, markdown }: MarkdownPreviewProps) 
   }, [documentId, markdown]);
 
   const previewMatchesCurrentDraft =
-    renderedPreview?.documentId === documentId && renderedPreview.markdown === markdown;
+    renderedPreview?.documentId === documentId &&
+    renderedPreview.markdown === markdown;
   const failureMatchesCurrentDraft =
-    failedPreview?.documentId === documentId && failedPreview.markdown === markdown;
+    failedPreview?.documentId === documentId &&
+    failedPreview.markdown === markdown;
 
   if (!markdown.trim()) {
-    return <p className="text-sm text-muted-foreground">El contenido de la nota aparecerá aquí.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        El contenido de la nota aparecerá aquí.
+      </p>
+    );
   }
 
   if (previewMatchesCurrentDraft && renderedPreview.html) {
@@ -136,13 +148,18 @@ export function MarkdownPreview({ documentId, markdown }: MarkdownPreviewProps) 
       <article
         aria-label="Markdown formateado"
         className="markdown-preview"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: The preview API sanitizes the rendered Markdown on the server before returning it.
         dangerouslySetInnerHTML={{ __html: renderedPreview.html }}
       />
     );
   }
 
   if (failureMatchesCurrentDraft) {
-    return <p className="text-sm text-destructive">No se pudo generar la vista previa.</p>;
+    return (
+      <p className="text-sm text-destructive">
+        No se pudo generar la vista previa.
+      </p>
+    );
   }
 
   return (

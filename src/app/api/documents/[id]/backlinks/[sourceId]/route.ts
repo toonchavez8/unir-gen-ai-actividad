@@ -3,17 +3,27 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { documentLinks } from "@/lib/db/schema";
 
-type BacklinkRouteContext = { params: Promise<{ id: string; sourceId: string }> };
+type BacklinkRouteContext = {
+  params: Promise<{ id: string; sourceId: string }>;
+};
 
 export async function DELETE(_request: Request, context: BacklinkRouteContext) {
   const { id: targetId, sourceId } = await context.params;
   const [deletedLink] = await db
     .delete(documentLinks)
-    .where(and(eq(documentLinks.sourceId, sourceId), eq(documentLinks.targetId, targetId)))
+    .where(
+      and(
+        eq(documentLinks.sourceId, sourceId),
+        eq(documentLinks.targetId, targetId),
+      ),
+    )
     .returning({ sourceId: documentLinks.sourceId });
 
   if (!deletedLink) {
-    return NextResponse.json({ error: "Ese vínculo no existe." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Ese vínculo no existe." },
+      { status: 404 },
+    );
   }
 
   return new Response(null, { status: 204 });

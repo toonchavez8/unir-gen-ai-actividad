@@ -43,12 +43,17 @@ function escapeHtml(value: string): string {
 function escapeMarkdownHeading(value: string): string {
   return value
     .replace(/[\r\n]+/g, " ")
-    .replace(/([\\`*_{}\[\]()#+\-.!|>])/g, "\\$1");
+    .replace(/([\\`*_{}[\]()#+\-.!|>])/g, "\\$1");
 }
 
-export function makeExportFilename(title: string, format: ExportFormat): string {
+export function makeExportFilename(
+  title: string,
+  format: ExportFormat,
+): string {
   const cleanTitle = title
-    .replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, " ")
+    .replace(/[<>:"/\\|?*]|\p{Cc}/gu, (character) =>
+      character.charCodeAt(0) <= 0x7f ? " " : character,
+    )
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 100);
@@ -63,7 +68,10 @@ export function makeExportFilename(title: string, format: ExportFormat): string 
   return `${asciiBase}.${format === "markdown" ? "md" : format}`;
 }
 
-export function makeContentDisposition(title: string, format: ExportFormat): string {
+export function makeContentDisposition(
+  title: string,
+  format: ExportFormat,
+): string {
   const extension = format === "markdown" ? "md" : format;
   const fallbackFilename = makeExportFilename(title, format);
   const safeTitle = title.replace(/[\r\n]/g, " ").trim() || "nota";
@@ -79,7 +87,11 @@ export function createMarkdownExport(title: string, body: string): string {
   return `# ${escapeMarkdownHeading(title)}\n\n${body}`;
 }
 
-export function createHtmlExport(title: string, renderedBody: string, forPrint = false): string {
+export function createHtmlExport(
+  title: string,
+  renderedBody: string,
+  forPrint = false,
+): string {
   const escapedTitle = escapeHtml(title);
   const printTools = forPrint
     ? `<aside class="screen-tools"><button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button><span>En el diálogo del navegador, selecciona “Guardar como PDF”.</span></aside>`

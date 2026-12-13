@@ -12,31 +12,49 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
   try {
     payload = await request.json();
   } catch {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es válido." },
+      { status: 400 },
+    );
   }
 
   if (!payload || typeof payload !== "object" || !("parentId" in payload)) {
-    return NextResponse.json({ error: "Indica la carpeta de destino." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Indica la carpeta de destino." },
+      { status: 400 },
+    );
   }
 
   const { parentId } = payload as { parentId?: unknown };
   if (parentId !== null && typeof parentId !== "string") {
-    return NextResponse.json({ error: "La carpeta de destino no es válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "La carpeta de destino no es válida." },
+      { status: 400 },
+    );
   }
 
   const allFolders = await db.select().from(folders).all();
   const folder = allFolders.find((item) => item.id === id);
   if (!folder) {
-    return NextResponse.json({ error: "No se encontró la carpeta." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontró la carpeta." },
+      { status: 404 },
+    );
   }
 
   if (parentId === id) {
-    return NextResponse.json({ error: "Una carpeta no puede contenerse a sí misma." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Una carpeta no puede contenerse a sí misma." },
+      { status: 400 },
+    );
   }
 
   if (typeof parentId === "string") {
     if (!allFolders.some((item) => item.id === parentId)) {
-      return NextResponse.json({ error: "La carpeta de destino no existe." }, { status: 404 });
+      return NextResponse.json(
+        { error: "La carpeta de destino no existe." },
+        { status: 404 },
+      );
     }
 
     const descendants = new Set<string>();
@@ -47,7 +65,9 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
       frontier = allFolders
         .filter(
           (item) =>
-            item.parentId !== null && currentParents.includes(item.parentId) && !visited.has(item.id),
+            item.parentId !== null &&
+            currentParents.includes(item.parentId) &&
+            !visited.has(item.id),
         )
         .map((item) => item.id);
       for (const childId of frontier) {
@@ -58,7 +78,10 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
 
     if (descendants.has(parentId)) {
       return NextResponse.json(
-        { error: "No puedes mover una carpeta dentro de una de sus subcarpetas." },
+        {
+          error:
+            "No puedes mover una carpeta dentro de una de sus subcarpetas.",
+        },
         { status: 400 },
       );
     }
@@ -76,7 +99,11 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
 export async function DELETE(_request: Request, context: FolderRouteContext) {
   const { id } = await context.params;
   const folder = db.transaction((tx) => {
-    const currentFolder = tx.select().from(folders).where(eq(folders.id, id)).get();
+    const currentFolder = tx
+      .select()
+      .from(folders)
+      .where(eq(folders.id, id))
+      .get();
     if (!currentFolder) return null;
 
     tx.update(documents)
@@ -94,7 +121,10 @@ export async function DELETE(_request: Request, context: FolderRouteContext) {
   });
 
   if (!folder) {
-    return NextResponse.json({ error: "No se encontró la carpeta." }, { status: 404 });
+    return NextResponse.json(
+      { error: "No se encontró la carpeta." },
+      { status: 404 },
+    );
   }
 
   return NextResponse.json({ id: folder.id, parentId: folder.parentId });

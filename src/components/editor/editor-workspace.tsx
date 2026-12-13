@@ -1,12 +1,12 @@
+import type { ReactNode } from "react";
+import { FiEdit3, FiEye, FiFileText, FiPlus } from "react-icons/fi";
+import { MarkdownPreview } from "@/components/editor/markdown-preview";
 import { Button } from "@/components/ui/button";
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
-import { MarkdownPreview } from "@/components/editor/markdown-preview";
-import { FiEdit3, FiEye, FiFileText, FiPlus } from "react-icons/fi";
-import type { ReactNode } from "react";
 import type { EditorViewMode } from "@/types/document";
 
 type EditorWorkspaceProps = {
@@ -52,9 +52,17 @@ export function EditorWorkspace({
                 onCreate={onCreate}
               />
             </ResizablePanel>
-            <ResizableHandle aria-label="Ajustar ancho del editor y la vista previa" withHandle />
+            <ResizableHandle
+              aria-label="Ajustar ancho del editor y la vista previa"
+              withHandle
+            />
             <ResizablePanel className="min-w-0" defaultSize="50%" minSize={220}>
-              <PreviewPane documentId={documentId} hasDocument={hasDocument} title={title} body={body} />
+              <PreviewPane
+                documentId={documentId}
+                hasDocument={hasDocument}
+                title={title}
+                body={body}
+              />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : viewMode === "edit" ? (
@@ -66,7 +74,12 @@ export function EditorWorkspace({
             onCreate={onCreate}
           />
         ) : (
-          <PreviewPane documentId={documentId} hasDocument={hasDocument} title={title} body={body} />
+          <PreviewPane
+            documentId={documentId}
+            hasDocument={hasDocument}
+            title={title}
+            body={body}
+          />
         )}
       </ResizablePanel>
     </ResizablePanelGroup>
@@ -87,9 +100,17 @@ function EditorPane({
   onCreate: () => void;
 }) {
   return (
-    <section aria-labelledby="markdown-heading" className="flex h-full min-h-0 min-w-0 flex-col bg-background">
+    <section
+      aria-labelledby="markdown-heading"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-background"
+    >
       <div className="flex min-h-12 items-center justify-between border-b border-border px-4">
-        <h2 id="markdown-heading" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Markdown</h2>
+        <h2
+          id="markdown-heading"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+        >
+          Markdown
+        </h2>
         <span className="flex items-center gap-1.5 text-[10px] tracking-widest text-muted-foreground">
           <FiEdit3 aria-hidden="true" /> EDITOR
         </span>
@@ -104,10 +125,15 @@ function EditorPane({
         />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-          <span className="grid size-14 place-items-center rounded-xl border border-border text-primary" aria-hidden="true">
+          <span
+            className="grid size-14 place-items-center rounded-xl border border-border text-primary"
+            aria-hidden="true"
+          >
             <FiFileText size={22} />
           </span>
-          <h2 className="mt-5 text-xl font-semibold">Tu espacio para escribir</h2>
+          <h2 className="mt-5 text-xl font-semibold">
+            Tu espacio para escribir
+          </h2>
           <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
             Abre una nota de la biblioteca o crea una nueva para comenzar.
           </p>
@@ -132,9 +158,17 @@ function PreviewPane({
   body: string;
 }) {
   return (
-    <section aria-labelledby="preview-heading" className="flex h-full min-h-0 min-w-0 flex-col bg-preview">
+    <section
+      aria-labelledby="preview-heading"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-preview"
+    >
       <div className="flex min-h-12 items-center justify-between border-b border-border px-4">
-        <h2 id="preview-heading" className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Preview</h2>
+        <h2
+          id="preview-heading"
+          className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground"
+        >
+          Preview
+        </h2>
         <span className="flex items-center gap-1.5 text-[10px] tracking-widest text-muted-foreground">
           <FiEye aria-hidden="true" /> VISTA PREVIA
         </span>

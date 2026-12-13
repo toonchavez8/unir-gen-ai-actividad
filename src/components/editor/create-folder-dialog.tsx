@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { FiFolderPlus, FiX } from "react-icons/fi";
+import { Button } from "@/components/ui/button";
 
 type CreateFolderDialogProps = {
   open: boolean;
@@ -19,6 +19,11 @@ export function CreateFolderDialog({
 }: CreateFolderDialogProps) {
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) nameInputRef.current?.focus();
+  }, [open]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +53,9 @@ export function CreateFolderDialog({
       >
         <div className="flex items-center gap-2">
           <FiFolderPlus aria-hidden="true" className="text-primary" size={19} />
-          <h2 className="text-lg font-semibold" id="create-folder-title">Nueva carpeta</h2>
+          <h2 className="text-lg font-semibold" id="create-folder-title">
+            Nueva carpeta
+          </h2>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
           {parentFolderName
@@ -56,14 +63,17 @@ export function CreateFolderDialog({
             : "Se creará en el nivel principal de la biblioteca."}
         </p>
         <form className="mt-5" onSubmit={(event) => void handleSubmit(event)}>
-          <label className="grid gap-2 text-sm font-medium" htmlFor="folder-name">
+          <label
+            className="grid gap-2 text-sm font-medium"
+            htmlFor="folder-name"
+          >
             Nombre
             <input
-              autoFocus
               className="h-10 rounded-md border border-input bg-background px-3 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               id="folder-name"
               onChange={(event) => setName(event.target.value)}
               placeholder="Ej. Apuntes"
+              ref={nameInputRef}
               value={name}
             />
           </label>

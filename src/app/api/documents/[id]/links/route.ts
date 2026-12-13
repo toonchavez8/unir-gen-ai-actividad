@@ -5,23 +5,35 @@ import { documentLinks, documents } from "@/lib/db/schema";
 
 type DocumentLinksRouteContext = { params: Promise<{ id: string }> };
 
-export async function POST(request: Request, context: DocumentLinksRouteContext) {
+export async function POST(
+  request: Request,
+  context: DocumentLinksRouteContext,
+) {
   const { id: sourceId } = await context.params;
   let payload: unknown;
 
   try {
     payload = await request.json();
   } catch {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es válido." },
+      { status: 400 },
+    );
   }
 
   if (!payload || typeof payload !== "object") {
-    return NextResponse.json({ error: "El cuerpo de la solicitud no es válido." }, { status: 400 });
+    return NextResponse.json(
+      { error: "El cuerpo de la solicitud no es válido." },
+      { status: 400 },
+    );
   }
 
   const { targetId } = payload as { targetId?: unknown };
   if (typeof targetId !== "string" || !targetId.trim()) {
-    return NextResponse.json({ error: "Indica una nota de destino válida." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Indica una nota de destino válida." },
+      { status: 400 },
+    );
   }
 
   const normalizedTargetId = targetId.trim();
@@ -34,7 +46,10 @@ export async function POST(request: Request, context: DocumentLinksRouteContext)
 
     if (!source) return { error: "La nota de origen no existe.", status: 404 };
     if (sourceId === normalizedTargetId) {
-      return { error: "Una nota no puede vincularse consigo misma.", status: 400 };
+      return {
+        error: "Una nota no puede vincularse consigo misma.",
+        status: 400,
+      };
     }
 
     const target = tx
@@ -48,7 +63,12 @@ export async function POST(request: Request, context: DocumentLinksRouteContext)
     const existingLink = tx
       .select({ sourceId: documentLinks.sourceId })
       .from(documentLinks)
-      .where(and(eq(documentLinks.sourceId, sourceId), eq(documentLinks.targetId, normalizedTargetId)))
+      .where(
+        and(
+          eq(documentLinks.sourceId, sourceId),
+          eq(documentLinks.targetId, normalizedTargetId),
+        ),
+      )
       .get();
 
     if (existingLink) {
@@ -63,7 +83,10 @@ export async function POST(request: Request, context: DocumentLinksRouteContext)
   });
 
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json(
+      { error: result.error },
+      { status: result.status },
+    );
   }
 
   return NextResponse.json(result, { status: 201 });
