@@ -14,6 +14,11 @@ export type FolderItem = {
   createdAt: string;
 };
 
+export type IncomingDocumentLink = {
+  sourceId: string;
+  sourceTitle: string;
+};
+
 export type PendingNavigation = { kind: "create" } | { kind: "open"; id: string };
 
 export type EditorViewMode = "edit" | "split" | "preview";

@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { ResizablePanel } from "@/components/ui/resizable";
 import { CreateFolderDialog } from "@/components/editor/create-folder-dialog";
 import { DeleteFolderDialog } from "@/components/editor/delete-folder-dialog";
+import { DocumentLinksPanel } from "@/components/editor/document-links-panel";
+import { cn } from "@/lib/utils";
 import {
-  FiChevronDown,
   FiChevronRight,
   FiFileText,
   FiFolder,
@@ -19,7 +20,6 @@ import type { PanelImperativeHandle, PanelSize } from "react-resizable-panels";
 import type { DocumentItem, FolderItem } from "@/types/document";
 
 const DRAG_DATA_KEY = "application/x-markdown-editor-item";
-const UNFILED_FILTER = "__unfiled__";
 
 type DragItem = { kind: "document" | "folder"; id: string };
 
@@ -87,7 +87,6 @@ export function DocumentLibrary({
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [folderParentId, setFolderParentId] = useState<string | null>(null);
   const [folderToDelete, setFolderToDelete] = useState<FolderItem | null>(null);
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
 
   const foldersByParent = useMemo(() => {
     const grouped = new Map<string | null, FolderItem[]>();
@@ -103,6 +102,19 @@ export function DocumentLibrary({
   }, [folders]);
 
   const foldersById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
+  const documentsByFolder = useMemo(() => {
+    const grouped = new Map<string | null, DocumentItem[]>();
+    for (const document of documents) {
+      const siblings = grouped.get(document.folderId) ?? [];
+      siblings.push(document);
+      grouped.set(document.folderId, siblings);
+    }
+    for (const siblings of grouped.values()) {
+      siblings.sort((a, b) => a.title.localeCompare(b.title, "es"));
+    }
+    return grouped;
+  }, [documents]);
+
   const mostRecentlyUpdatedDocument = useMemo(
     () =>
       documents.reduce<DocumentItem | null>(
@@ -110,28 +122,6 @@ export function DocumentLibrary({
         null,
       ),
     [documents],
-  );
-
-  const visibleDocuments = useMemo(
-    () =>
-      documents
-        .filter((document) => {
-          if (document.id === mostRecentlyUpdatedDocument?.id) return false;
-          if (selectedFolderId === UNFILED_FILTER) return document.folderId === null;
-          if (selectedFolderId !== null) {
-            let currentFolderId = document.folderId;
-            const visited = new Set<string>();
-            while (currentFolderId && !visited.has(currentFolderId)) {
-              if (currentFolderId === selectedFolderId) return true;
-              visited.add(currentFolderId);
-              currentFolderId = foldersById.get(currentFolderId)?.parentId ?? null;
-            }
-            return false;
-          }
-          return true;
-        })
-        .sort((a, b) => a.title.localeCompare(b.title, "es")),
-    [documents, foldersById, mostRecentlyUpdatedDocument, selectedFolderId],
   );
 
   function getFolderPath(folderId: string | null) {
@@ -145,14 +135,6 @@ export function DocumentLibrary({
     }
     return path.join(" / ");
   }
-
-  const selectedFolder = selectedFolderId ? foldersById.get(selectedFolderId) : undefined;
-  const selectedFilterLabel =
-    selectedFolderId === UNFILED_FILTER
-      ? "Sin carpeta"
-      : selectedFolderId === null || !selectedFolder
-        ? "Todas las notas"
-        : getFolderPath(selectedFolder.id);
 
   function beginCreateFolder(parentId: string | null) {
     setFolderParentId(parentId);
@@ -187,18 +169,21 @@ export function DocumentLibrary({
     }
   }
 
-  function renderDocument(document: DocumentItem) {
+  function renderDocument(document: DocumentItem, depth = 0, isQuickAccess = false) {
     const folderPath = getFolderPath(document.folderId);
     return (
       <li className="min-w-0" key={document.id}>
-        <div className="flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: `${depth * 14}px` }}>
           <Button
             aria-current={activeDocumentId === document.id ? "page" : undefined}
-            className="h-auto min-h-10 min-w-0 flex-1 justify-start py-2 text-left"
+            className={cn(
+              "h-auto min-h-10 min-w-0 flex-1 justify-start py-2 text-left",
+              isQuickAccess && "border border-primary/30 bg-primary/5",
+            )}
             draggable
             onClick={() => onOpen(document.id)}
             onDragStart={(event) => setDragItem(event, { kind: "document", id: document.id })}
-            title={`Abrir o mover ${document.title}`}
+            title={`${isQuickAccess ? "Acceso rápido: " : "Abrir o mover "}${document.title}`}
             variant={activeDocumentId === document.id ? "secondary" : "ghost"}
           >
             <FiFileText aria-hidden="true" className="shrink-0 text-primary" />
@@ -211,7 +196,7 @@ export function DocumentLibrary({
           </Button>
           <Button
             aria-label={`Eliminar ${document.title}`}
-            className="shrink-0 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+            className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onDelete(document)}
             size="icon"
             title={`Eliminar ${document.title}`}
@@ -227,12 +212,16 @@ export function DocumentLibrary({
   function renderFolder(folder: FolderItem, depth: number): ReactNode {
     const expanded = !collapsedFolderIds.has(folder.id);
     const nestedFolders = foldersByParent.get(folder.id) ?? [];
+    const nestedDocuments = documentsByFolder.get(folder.id) ?? [];
     const targetKey = `folder:${folder.id}`;
 
     return (
       <li className="min-w-0" key={folder.id}>
         <div
-          className={`flex min-w-0 items-center gap-1 rounded-md ${dropTarget === targetKey ? "bg-primary/15 ring-1 ring-primary" : ""}`}
+          className={cn(
+            "flex min-w-0 items-center gap-1 rounded-md transition-colors duration-150",
+            dropTarget === targetKey && "bg-primary/15 ring-1 ring-primary",
+          )}
           onDragLeave={(event) => {
             const nextTarget = event.relatedTarget;
             if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
@@ -244,26 +233,20 @@ export function DocumentLibrary({
           style={{ paddingLeft: `${depth * 14}px` }}
         >
           <Button
-            aria-label={`${expanded ? "Contraer" : "Expandir"} ${folder.name}`}
+            aria-label={`${expanded ? "Contraer" : "Expandir"} carpeta ${folder.name}`}
             aria-expanded={expanded}
-            className="size-8"
-            onClick={() => toggleFolder(folder.id)}
-            size="icon"
-            title={`${expanded ? "Contraer" : "Expandir"} ${folder.name}`}
-            variant="ghost"
-          >
-            {expanded ? <FiChevronDown aria-hidden="true" /> : <FiChevronRight aria-hidden="true" />}
-          </Button>
-          <Button
-            aria-pressed={selectedFolderId === folder.id}
             className="min-w-0 flex-1 justify-start truncate px-2"
             draggable
-            onClick={() => setSelectedFolderId(folder.id)}
+            onClick={() => toggleFolder(folder.id)}
             onDragStart={(event) => setDragItem(event, { kind: "folder", id: folder.id })}
-            title={`${getFolderPath(folder.id)} — arrastra para mover; pulsa para filtrar sus notas`}
-            variant={selectedFolderId === folder.id ? "secondary" : "ghost"}
+            title={`${expanded ? "Contraer" : "Expandir"} ${folder.name}; arrastra para mover`}
+            variant="ghost"
           >
-            <FiFolder aria-hidden="true" className="shrink-0 text-amber-400" />
+            <FiChevronRight
+              aria-hidden="true"
+              className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${expanded ? "rotate-90" : ""}`}
+            />
+            <FiFolder aria-hidden="true" className="shrink-0 text-primary" />
             <span className="truncate">{folder.name}</span>
           </Button>
           <Button
@@ -278,7 +261,7 @@ export function DocumentLibrary({
           </Button>
           <Button
             aria-label={`Eliminar carpeta ${folder.name}`}
-            className="shrink-0 text-red-500 hover:bg-red-500/10 hover:text-red-400"
+            className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => setFolderToDelete(folder)}
             size="icon"
             title={`Eliminar carpeta ${folder.name}`}
@@ -287,11 +270,25 @@ export function DocumentLibrary({
             <FiTrash2 aria-hidden="true" size={15} />
           </Button>
         </div>
-        {expanded && nestedFolders.length > 0 && (
-          <ul className="grid gap-1 pt-1">
+        <div
+          aria-hidden={!expanded}
+          className={cn(
+            "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+            expanded ? "opacity-100" : "opacity-0",
+          )}
+          inert={!expanded}
+          style={{ gridTemplateRows: expanded ? "1fr" : "0fr" }}
+        >
+          <ul className="min-h-0 overflow-hidden grid gap-1 pt-1">
             {nestedFolders.map((child) => renderFolder(child, depth + 1))}
+            {nestedDocuments.map((document) => renderDocument(document, depth + 1))}
+            {nestedFolders.length === 0 && nestedDocuments.length === 0 && (
+              <li className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: `${(depth + 1) * 14}px` }}>
+                Carpeta vacía
+              </li>
+            )}
           </ul>
-        )}
+        </div>
       </li>
     );
   }
@@ -371,24 +368,19 @@ export function DocumentLibrary({
                   {mostRecentlyUpdatedDocument && (
                     <section aria-label="Nota modificada más recientemente">
                       <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        Última modificación
+                        Archivo editado recientemente
                       </p>
-                      <ul className="grid gap-1">{renderDocument(mostRecentlyUpdatedDocument)}</ul>
+                      <ul className="grid gap-1">
+                        {renderDocument(mostRecentlyUpdatedDocument, 0, true)}
+                      </ul>
                     </section>
                   )}
 
-                  <Button
-                    aria-pressed={selectedFolderId === null}
-                    className={`mt-3 w-full justify-start ${selectedFolderId === null ? "" : "text-muted-foreground"}`}
-                    onClick={() => setSelectedFolderId(null)}
-                    variant={selectedFolderId === null ? "secondary" : "ghost"}
-                  >
-                    <FiFileText aria-hidden="true" />
-                    <span className="truncate">Todas las notas</span>
-                  </Button>
-
                   <div
-                    className={`mt-1 rounded-md border border-dashed p-1 ${dropTarget === "unfiled" ? "border-primary bg-primary/10" : "border-border"}`}
+                    className={cn(
+                      "mt-4 rounded-md border border-dashed p-1 transition-colors duration-150",
+                      dropTarget === "unfiled" ? "border-primary bg-primary/10" : "border-border",
+                    )}
                     onDragLeave={(event) => {
                       const nextTarget = event.relatedTarget;
                       if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
@@ -398,23 +390,24 @@ export function DocumentLibrary({
                     onDragOver={(event) => allowDrop(event, () => setDropTarget("unfiled"))}
                     onDrop={(event) => handleDrop(event, null)}
                   >
-                    <Button
-                      aria-pressed={selectedFolderId === UNFILED_FILTER}
-                      className="w-full justify-start"
-                      onClick={() => setSelectedFolderId(UNFILED_FILTER)}
-                      variant={selectedFolderId === UNFILED_FILTER ? "secondary" : "ghost"}
-                    >
+                    <div className="flex items-center gap-2 px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       <FiFolder aria-hidden="true" />
-                      <span className="truncate">Sin carpeta</span>
-                    </Button>
-                    <p className="px-2 pb-1 text-xs text-muted-foreground">
-                      Suelta aquí notas para quitarles la carpeta o carpetas para moverlas al nivel principal.
-                    </p>
+                      <span>Sin carpeta</span>
+                    </div>
+                    {(documentsByFolder.get(null) ?? []).length > 0 ? (
+                      <ul className="grid gap-1">
+                        {(documentsByFolder.get(null) ?? []).map((document) => renderDocument(document))}
+                      </ul>
+                    ) : (
+                      <p className="px-2 pb-2 text-xs text-muted-foreground">
+                        Suelta notas aquí para quitarles la carpeta; las carpetas soltadas pasarán al nivel principal.
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-4">
                     <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Filtrar por carpeta
+                      Carpetas
                     </p>
                     {(foldersByParent.get(null) ?? []).length > 0 ? (
                       <ul className="grid gap-1">
@@ -425,23 +418,11 @@ export function DocumentLibrary({
                     )}
                   </div>
 
-                  <section aria-label="Notas del filtro seleccionado" className="mt-4">
-                    <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                      <h2 className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {selectedFilterLabel}
-                      </h2>
-                      <span className="shrink-0 text-xs text-muted-foreground">{visibleDocuments.length}</span>
-                    </div>
-                    {visibleDocuments.length > 0 ? (
-                      <ul className="grid gap-1">{visibleDocuments.map(renderDocument)}</ul>
-                    ) : (
-                      <p className="px-1 text-sm text-muted-foreground">
-                        {mostRecentlyUpdatedDocument && selectedFolderId !== null
-                          ? "No hay otras notas en este filtro. La más reciente aparece arriba."
-                          : "No hay otras notas en esta biblioteca."}
-                      </p>
-                    )}
-                  </section>
+                  <DocumentLinksPanel
+                    documentId={activeDocumentId}
+                    documents={documents}
+                    onOpenDocument={onOpen}
+                  />
                 </div>
               )}
             </>
@@ -459,9 +440,6 @@ export function DocumentLibrary({
             onConfirm={() => {
               if (folderToDelete) {
                 onDeleteFolder(folderToDelete);
-                if (selectedFolderId === folderToDelete.id) {
-                  setSelectedFolderId(folderToDelete.parentId);
-                }
               }
               setFolderToDelete(null);
             }}

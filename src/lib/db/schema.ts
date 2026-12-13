@@ -1,4 +1,4 @@
-import { foreignKey, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { foreignKey, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const folders = sqliteTable(
   "folders",
@@ -22,6 +22,21 @@ export const documents = sqliteTable("documents", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
 
+export const documentLinks = sqliteTable(
+  "document_links",
+  {
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    targetId: text("target_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+  },
+  (table) => ({
+    sourceTargetPrimaryKey: primaryKey({ columns: [table.sourceId, table.targetId] }),
+  }),
+);
+
 export const documentRevisions = sqliteTable(
   "document_revisions",
   {
@@ -44,4 +59,5 @@ export const documentRevisions = sqliteTable(
 
 export type Document = typeof documents.$inferSelect;
 export type Folder = typeof folders.$inferSelect;
+export type DocumentLink = typeof documentLinks.$inferSelect;
 export type DocumentRevision = typeof documentRevisions.$inferSelect;
