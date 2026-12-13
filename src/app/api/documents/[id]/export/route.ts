@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documents } from "@/lib/db/schema";
 import {
   createHtmlExport,
@@ -42,6 +42,7 @@ export async function GET(request: Request, context: ExportRouteContext) {
   }
 
   const { id } = await context.params;
+  const db = await getDb();
 
   try {
     const [document] = await db

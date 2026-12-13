@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documentRevisions, documents } from "@/lib/db/schema";
 
 type RevisionRouteContext = {
@@ -9,6 +9,7 @@ type RevisionRouteContext = {
 
 export async function GET(_request: Request, context: RevisionRouteContext) {
   const { id } = await context.params;
+  const db = await getDb();
   const [document] = await db
     .select({ id: documents.id })
     .from(documents)

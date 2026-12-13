@@ -1,12 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documentLinks, documents } from "@/lib/db/schema";
 
 type BacklinksRouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: BacklinksRouteContext) {
   const { id: targetId } = await context.params;
+  const db = await getDb();
   const target = await db
     .select({ id: documents.id })
     .from(documents)

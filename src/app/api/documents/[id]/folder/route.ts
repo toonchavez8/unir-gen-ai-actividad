@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documents, folders } from "@/lib/db/schema";
 
 type DocumentFolderRouteContext = { params: Promise<{ id: string }> };
@@ -35,6 +35,8 @@ export async function PATCH(
       { status: 400 },
     );
   }
+
+  const db = await getDb();
 
   if (typeof folderId === "string") {
     const [folder] = await db

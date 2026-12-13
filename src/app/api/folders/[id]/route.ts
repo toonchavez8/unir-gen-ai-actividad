@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documents, folders } from "@/lib/db/schema";
 
 type FolderRouteContext = { params: Promise<{ id: string }> };
@@ -33,6 +33,7 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
     );
   }
 
+  const db = await getDb();
   const allFolders = await db.select().from(folders).all();
   const folder = allFolders.find((item) => item.id === id);
   if (!folder) {
@@ -98,6 +99,7 @@ export async function PATCH(request: Request, context: FolderRouteContext) {
 
 export async function DELETE(_request: Request, context: FolderRouteContext) {
   const { id } = await context.params;
+  const db = await getDb();
   const folder = db.transaction((tx) => {
     const currentFolder = tx
       .select()

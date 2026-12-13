@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documentLinks, documents } from "@/lib/db/schema";
 
 type DocumentLinksRouteContext = { params: Promise<{ id: string }> };
@@ -37,6 +37,7 @@ export async function POST(
   }
 
   const normalizedTargetId = targetId.trim();
+  const db = await getDb();
   const result = db.transaction((tx) => {
     const source = tx
       .select({ id: documents.id })

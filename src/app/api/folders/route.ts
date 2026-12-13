@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { folders } from "@/lib/db/schema";
 
 export async function GET() {
+  const db = await getDb();
   const rows = await db.select().from(folders).orderBy(asc(folders.name)).all();
   return NextResponse.json(rows, { headers: { "Cache-Control": "no-store" } });
 }
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+
+  const db = await getDb();
 
   if (typeof normalizedParentId === "string") {
     const [parent] = await db

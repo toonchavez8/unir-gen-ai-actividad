@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documentRevisions, documents } from "@/lib/db/schema";
 
 export async function GET() {
+  const db = await getDb();
   const rows = await db.select().from(documents).all();
 
   if (rows.length < 2) {
@@ -24,6 +25,7 @@ export async function GET() {
 export async function POST() {
   const now = new Date();
 
+  const db = await getDb();
   const document = db.transaction((tx) => {
     const existingTitles = tx
       .select({ title: documents.title })

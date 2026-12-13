@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { documentRevisions, documents } from "@/lib/db/schema";
 
 export async function GET(
@@ -8,6 +8,7 @@ export async function GET(
   context: RouteContext<"/api/documents/[id]">,
 ) {
   const { id } = await context.params;
+  const db = await getDb();
   const [document] = await db
     .select()
     .from(documents)
@@ -64,6 +65,7 @@ export async function PUT(
   }
 
   const now = new Date();
+  const db = await getDb();
   const updatedDocument = db.transaction((tx) => {
     const currentDocument = tx
       .select()
@@ -118,6 +120,7 @@ export async function DELETE(
   context: RouteContext<"/api/documents/[id]">,
 ) {
   const { id } = await context.params;
+  const db = await getDb();
   const [deletedDocument] = await db
     .delete(documents)
     .where(eq(documents.id, id))
