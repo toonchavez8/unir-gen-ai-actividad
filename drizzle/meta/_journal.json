@@ -8,6 +8,20 @@
       "when": 1797100285967,
       "tag": "0000_initial_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797133756794,
+      "tag": "0001_wet_psylocke",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797135998265,
+      "tag": "0002_numerous_shinko_yamashiro",
+      "breakpoints": true
     }
   ]
 }

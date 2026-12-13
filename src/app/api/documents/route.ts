@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { documents } from "@/lib/db/schema";
+import { documentRevisions, documents } from "@/lib/db/schema";
 
 export async function GET() {
   const rows = await db.select().from(documents).all();
@@ -40,11 +40,21 @@ export async function POST() {
       id: randomUUID(),
       title: `Sin título ${nextNumber}`,
       body: "",
+      folderId: null,
       createdAt: now,
       updatedAt: now,
     };
 
     tx.insert(documents).values(newDocument).run();
+    tx.insert(documentRevisions)
+      .values({
+        documentId: newDocument.id,
+        version: 1,
+        title: newDocument.title,
+        body: newDocument.body,
+        createdAt: now,
+      })
+      .run();
     return newDocument;
   });
 

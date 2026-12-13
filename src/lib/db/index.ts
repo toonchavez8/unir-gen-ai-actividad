@@ -16,4 +16,15 @@ sqlite.exec(`
   );
 `);
 
+sqlite.exec(`
+  INSERT INTO document_revisions (document_id, version, title, body, created_at)
+  SELECT document.id, 1, document.title, document.body, document.updated_at
+  FROM documents AS document
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM document_revisions AS revision
+    WHERE revision.document_id = document.id
+  );
+`);
+
 export const db = drizzle(sqlite, { schema });
