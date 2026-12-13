@@ -1,6 +1,14 @@
 # Editor Markdown
 
-Aplicación web local para crear y organizar notas Markdown, revisar su vista previa, consultar versiones guardadas y exportar documentos. Está configurada para uso individual en una sola máquina.
+Aplicación web para crear y organizar notas Markdown, revisar su vista previa, consultar versiones guardadas y exportar documentos. Puedes ejecutarla en local o probarla en Railway.
+
+## Demo en Railway
+
+1. Abre el [Editor Markdown en Railway](https://editor-markdown-production.up.railway.app/).
+2. En el cuadro de acceso del navegador, introduce el usuario `demo` y la contraseña que te comparta el responsable del proyecto por un canal privado.
+3. Pulsa **Nueva nota**, escribe un título y contenido de ejemplo, y usa **Guardar versión**. Abre el historial para consultar las revisiones.
+
+Las personas con acceso comparten la misma biblioteca y pueden editar sus notas. Usa solo datos ficticios. Para configurar otro despliegue, consulta la [guía de Railway](docs/railway.md).
 
 ## Estado del proyecto
 
