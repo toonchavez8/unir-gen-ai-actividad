@@ -17,6 +17,11 @@
 /.next/
 /out/
 
+# local SQLite database
+/editor.db
+/editor.db-shm
+/editor.db-wal
+
 # production
 /build
 

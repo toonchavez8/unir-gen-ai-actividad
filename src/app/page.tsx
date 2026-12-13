@@ -1,69 +1,248 @@
-import Image from "next/image";
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { AppHeader } from "@/components/editor/app-header";
+import { DeleteDocumentDialog } from "@/components/editor/delete-document-dialog";
+import { DocumentLibrary } from "@/components/editor/document-library";
+import { EditorWorkspace } from "@/components/editor/editor-workspace";
+import { ErrorToast } from "@/components/editor/error-toast";
+import { PendingChangesDialog } from "@/components/editor/pending-changes-dialog";
+import { Button } from "@/components/ui/button";
+import type { DocumentItem, PendingNavigation } from "@/types/document";
 
 export default function Home() {
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [activeDocument, setActiveDocument] = useState<DocumentItem | null>(null);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftBody, setDraftBody] = useState("");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null);
+  const [error, setError] = useState("");
+
+  const hasPendingChanges = Boolean(
+    activeDocument &&
+      (draftTitle !== activeDocument.title || draftBody !== activeDocument.body),
+  );
+
+  useEffect(() => {
+    setDraftTitle(activeDocument?.title ?? "");
+    setDraftBody(activeDocument?.body ?? "");
+  }, [activeDocument]);
+
+  const loadDocuments = useCallback(async () => {
+    setError("");
+    try {
+      const response = await fetch("/api/documents", { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not load library");
+      const items = (await response.json()) as DocumentItem[];
+      setDocuments(items);
+      if (activeDocument && !items.some((item) => item.id === activeDocument.id)) {
+        setActiveDocument(null);
+      }
+    } catch {
+      setError("No se pudo cargar la biblioteca. Intenta de nuevo.");
+    } finally {
+      setLoading(false);
+    }
+  }, [activeDocument]);
+
+  useEffect(() => {
+    void loadDocuments();
+  }, [loadDocuments]);
+
+  async function performOpenDocument(id: string) {
+    setError("");
+    try {
+      const response = await fetch(`/api/documents/${id}`, { cache: "no-store" });
+      if (!response.ok) throw new Error("Could not open document");
+      const document = (await response.json()) as DocumentItem;
+      setActiveDocument(document);
+      setLibraryOpen(false);
+    } catch {
+      setError("No se pudo abrir la nota. Intenta de nuevo.");
+    }
+  }
+
+  async function requestOpenDocument(id: string) {
+    if (activeDocument?.id === id) {
+      setLibraryOpen(false);
+      return;
+    }
+    if (activeDocument && hasPendingChanges) {
+      setPendingNavigation({ kind: "open", id });
+      return;
+    }
+    await performOpenDocument(id);
+  }
+
+  async function performCreateDocument() {
+    setCreating(true);
+    setError("");
+    try {
+      const response = await fetch("/api/documents", { method: "POST" });
+      if (!response.ok) throw new Error("Could not create document");
+      const document = (await response.json()) as DocumentItem;
+      setDocuments((current) => [
+        document,
+        ...current.filter((item) => item.id !== document.id).sort((a, b) =>
+          a.title.localeCompare(b.title, "es"),
+        ),
+      ]);
+      setActiveDocument(document);
+      setLibraryOpen(false);
+    } catch {
+      setError("No se pudo crear la nota. Intenta de nuevo.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function requestCreateDocument() {
+    if (activeDocument && hasPendingChanges) {
+      setPendingNavigation({ kind: "create" });
+      return;
+    }
+    void performCreateDocument();
+  }
+
+  const saveDocument = useCallback(async () => {
+    if (!activeDocument || !hasPendingChanges || saving) return !saving;
+    if (!draftTitle.trim()) {
+      setError("El título no puede estar vacío.");
+      return false;
+    }
+
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/documents/${activeDocument.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: draftTitle, body: draftBody }),
+      });
+      const result = (await response.json()) as DocumentItem | { error: string };
+      if (!response.ok || !("id" in result)) {
+        throw new Error("error" in result ? result.error : "No se pudo guardar la nota.");
+      }
+
+      setActiveDocument(result);
+      setDocuments((current) => {
+        const remaining = current.filter((item) => item.id !== result.id);
+        return [result, ...remaining.sort((a, b) => a.title.localeCompare(b.title, "es"))];
+      });
+      return true;
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "No se pudo guardar la nota. El borrador sigue disponible.",
+      );
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }, [activeDocument, draftBody, draftTitle, hasPendingChanges, saving]);
+
+  async function continueAfterDecision(saveFirst: boolean) {
+    if (!pendingNavigation) return;
+    if (saveFirst && !(await saveDocument())) return;
+
+    const destination = pendingNavigation;
+    setPendingNavigation(null);
+    if (destination.kind === "create") {
+      await performCreateDocument();
+    } else {
+      await performOpenDocument(destination.id);
+    }
+  }
+
+  async function deleteActiveDocument() {
+    if (!activeDocument) return;
+    setDeleting(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/documents/${activeDocument.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const result = (await response.json()) as { error?: string };
+        throw new Error(result.error ?? "No se pudo eliminar la nota.");
+      }
+      setDocuments((current) => current.filter((item) => item.id !== activeDocument.id));
+      setActiveDocument(null);
+      setDeleteDialogOpen(false);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "No se pudo eliminar la nota.");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  useEffect(() => {
+    function handleSaveShortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void saveDocument();
+      }
+    }
+    window.addEventListener("keydown", handleSaveShortcut);
+    return () => window.removeEventListener("keydown", handleSaveShortcut);
+  }, [saveDocument]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <main className="flex min-h-screen flex-col overflow-hidden bg-background text-foreground">
+      <AppHeader
+        libraryOpen={libraryOpen}
+        title={draftTitle}
+        hasDocument={Boolean(activeDocument)}
+        hasPendingChanges={hasPendingChanges}
+        saving={saving}
+        onToggleLibrary={() => setLibraryOpen((open) => !open)}
+        onTitleChange={setDraftTitle}
+        onSave={() => void saveDocument()}
+        onDelete={() => setDeleteDialogOpen(true)}
+      />
+
+      <DocumentLibrary
+        open={libraryOpen}
+        loading={loading}
+        creating={creating}
+        documents={documents}
+        activeDocumentId={activeDocument?.id ?? null}
+        onCreate={requestCreateDocument}
+        onOpen={(id) => void requestOpenDocument(id)}
+        onClose={() => setLibraryOpen(false)}
+      />
+
+      <EditorWorkspace
+        hasDocument={Boolean(activeDocument)}
+        title={draftTitle}
+        body={draftBody}
+        saving={saving}
+        onBodyChange={setDraftBody}
+        onCreate={requestCreateDocument}
+      />
+
+      <PendingChangesDialog
+        open={Boolean(pendingNavigation)}
+        saving={saving}
+        onContinueEditing={() => setPendingNavigation(null)}
+        onDiscard={() => void continueAfterDecision(false)}
+        onSaveAndContinue={() => void continueAfterDecision(true)}
+      />
+
+      <DeleteDocumentDialog
+        open={deleteDialogOpen && Boolean(activeDocument)}
+        title={activeDocument?.title ?? ""}
+        deleting={deleting}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={() => void deleteActiveDocument()}
+      />
+
+      <ErrorToast message={error} onClose={() => setError("")} />
+    </main>
   );
 }
