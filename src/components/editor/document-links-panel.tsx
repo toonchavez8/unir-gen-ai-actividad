@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { FiArrowRight, FiLink, FiTrash2 } from "react-icons/fi";
 import type { DocumentItem, IncomingDocumentLink } from "@/types/document";
 
@@ -44,11 +43,19 @@ export function DocumentLinksPanel({
           cache: "no-store",
           signal: controller.signal,
         });
-        const result = (await response.json()) as IncomingDocumentLink[] | { error: string };
-        if (!response.ok || !Array.isArray(result)) {
-          throw new Error("error" in result ? result.error : "No se pudieron cargar las referencias.");
+        const result = (await response.json()) as unknown;
+        if (!response.ok) {
+          const apiError =
+            result &&
+            typeof result === "object" &&
+            "error" in result &&
+            typeof result.error === "string"
+              ? result.error
+              : "No se pudieron cargar las referencias.";
+          throw new Error(apiError);
         }
-        setIncomingLinks(result);
+        if (!Array.isArray(result)) throw new Error("La respuesta de referencias no es válida.");
+        setIncomingLinks(result as IncomingDocumentLink[]);
       } catch (loadError) {
         if (!controller.signal.aborted) {
           setErrorMessage(
@@ -190,7 +197,7 @@ export function DocumentLinksPanel({
                       </Button>
                       <Button
                         aria-label={`Quitar vínculo de ${sourceTitle}`}
-                        className={cn("shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive")}
+                        className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
                         disabled={saving}
                         onClick={() => void removeIncomingLink(link.sourceId)}
                         size="icon"
