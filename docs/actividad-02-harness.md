@@ -1,6 +1,8 @@
 # Actividad 02: harness mínimo de pruebas
 
-La configuración incluye un smoke de Jest, uno de HTTP y uno de Playwright. El grupo HTTP también contiene T-01 a T-04 y T-09, con dos pruebas independientes para este último requisito.
+La configuración incluye un smoke de Jest, uno de HTTP y uno de Playwright. El grupo HTTP contiene T-01 a T-04, T-07 a T-12, con dos pruebas independientes para T-09. T-18 tiene su propio archivo y comando de autenticación local.
+
+Los escenarios de navegador T-13 a T-17, sus selectores, comandos y la comprobación manual del PDF se describen en [actividad-02-playwright.md](actividad-02-playwright.md). El usuario confirmó que T-07, T-08, T-10 a T-12 y T-18 se ejecutaron correctamente. Sus salidas de terminal quedan por adjuntar al registro.
 
 ## Aislamiento de SQLite
 
@@ -11,7 +13,7 @@ El harness elige una **copia aislada del proyecto por caso**, guardada bajo `%TE
 1. Resuelve la ruta real de `%TEMP%` y copia el proyecto a `unir-gen-ai-actividad-test-runs/<id>/project` bajo esa ruta. Esto evita que Next reciba una ruta corta de Windows como `FOODLO~1`.
 2. Omite `.next`, `.swc`, `.git`, archivos `.env*`, las bases SQLite y `artifacts`. Copia el `node_modules` ya instalado como archivos de la copia, sin junction ni instalación adicional. Cada ejecución usa más tiempo y espacio al preparar las dependencias.
 3. Fija `turbopack.root` solo en la configuración de la copia. El código y las dependencias quedan bajo la misma raíz.
-4. Quita las variables `RAILWAY_*` y `EDITOR_AUTH_SHA256` del entorno del proceso de prueba. No copia archivos `.env`.
+4. Descarta las variables `RAILWAY_*` y `EDITOR_AUTH_SHA256` heredadas. T-18 recibe explícitamente una credencial ficticia y configura su hash solo en los procesos hijos de ese caso.
 5. Ejecuta `scripts/migrate.mjs` con el directorio copiado como `cwd`.
 6. Arranca Next desde ese mismo `cwd`, en `127.0.0.1` y en un puerto libre asignado para esa ejecución.
 7. Expone `databasePath`, que apunta a `%TEMP%/unir-gen-ai-actividad-test-runs/<id>/project/editor.db`. Las comprobaciones SQLite deben abrir esa ruta. `artifacts/test-runs/<id>/run.json` registra la ruta resuelta y las versiones de Node y libuv.
@@ -73,6 +75,34 @@ node --test --test-name-pattern="^T-09b" tests/integration/revisions.test.cjs
 
 Los casos registran las peticiones y respuestas en `artifacts/test-runs/<id>/http.jsonl`. Los conteos, las revisiones y los datos de procesos comprobados quedan en `checks.jsonl` para los casos que generan esas evidencias. La terminal muestra la ruta de la SQLite y de los artefactos de cada caso. Estos tests están generados y pendientes de ejecución por el usuario.
 
+## Vista previa, exportación, carpetas y vínculos
+
+`tests/integration/preview-export.test.cjs` contiene T-07 y T-08. Ambos guardan «Versión 1» y «Versión 2» y envían «Borrador sin guardar» exclusivamente a `POST /api/preview`. T-07 exige HTML del borrador. T-08 solicita `GET /api/documents/[id]/export?format=html`, comprueba las cabeceras de descarga y guarda el HTML recibido en `artifacts/test-runs/<id>/downloads/version-2.html`. Ese archivo debe contener el título y cuerpo formateado de «Versión 2» y excluir el texto del borrador. Ambos comparan el documento, sus fechas y todas las revisiones antes y después.
+
+`tests/integration/folders-links.test.cjs` contiene T-10, T-11 y T-12. T-10 asigna «Apuntes», reinicia el servidor para comprobar la persistencia y devuelve `folderId` a `null`, comprobándolo también en SQLite. T-11 crea A → B y A → C, renombra A y B y comprueba las referencias entrantes de B. Elimina A → B desde `/api/documents/[B]/backlinks/[A]` y exige que permanezcan las notas, sus revisiones y A → C. T-12 comprueba los rechazos de duplicado, autorreferencia y destino inexistente, comparando la relación válida y las notas después de cada intento.
+
+Para ejecutar únicamente estos cinco casos nuevos, usa
+
+```powershell
+npm run test:http:features
+```
+
+Cada caso usa su propio servidor de loopback y archivo temporal, con los helpers de HTTP existentes. Los nuevos casos quedan pendientes de ejecución y registro del resultado observado.
+
+## T-18 de autenticación local
+
+`tests/auth/http-auth.test.cjs` usa la credencial ficticia `actividad02-local:clave-ficticia-solo-pruebas`. El fixture calcula SHA-256 y configura `EDITOR_AUTH_SHA256` para el servidor temporal. La espera de arranque envía esa credencial para obtener HTTP 200.
+
+La prueba consulta `/` y `/api/documents` sin credencial y con una incorrecta. Exige HTTP 401 y el desafío Basic. Con la credencial válida exige HTTP 200, HTML del editor y la lista de documentos de la base temporal. Las peticiones de comprobación declaran su cabecera de autenticación de forma explícita.
+
+Para ejecutar T-18, usa
+
+```powershell
+npm run test:http:auth
+```
+
+Este caso opcional se ejecuta mediante su comando independiente. La configuración usa los datos ficticios del archivo y el entorno local aislado. El fixture registra si la autenticación está activada en `run.json`. Las respuestas y escenarios quedan en `http.jsonl` y `checks.jsonl`.
+
 ## Salidas y cierre
 
 - Copia aislada y SQLite: `%TEMP%/unir-gen-ai-actividad-test-runs/<id>/project/` y `editor.db` dentro de esa carpeta.
@@ -81,6 +111,7 @@ Los casos registran las peticiones y respuestas en `artifacts/test-runs/<id>/htt
 - Informe HTML de Playwright: `artifacts/playwright/report/`.
 - Trazas, capturas y resultados: `artifacts/playwright/test-results/`.
 - Descargas guardadas por el helper `tests/support/downloads.cjs`: `artifacts/playwright/downloads/`.
+- Descarga HTML de T-08 por HTTP: `artifacts/test-runs/<id>/downloads/version-2.html`.
 
 Los fixtures cierran Next en `finally`. En Windows usan `taskkill.exe /T /F` sobre el PID que inició ese servidor, incluyendo sus procesos hijos. Playwright cierra también Chromium al terminar. Si una interrupción abrupta deja un `server.pid`, comprobar que el PID siga siendo el de ese proceso antes de detenerlo manualmente.
 

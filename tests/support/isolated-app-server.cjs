@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
-const { randomUUID } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const { spawn, spawnSync } = require("node:child_process");
 
 const PROJECT_ROOT = path.resolve(__dirname, "../..");
@@ -111,7 +111,18 @@ function killWindowsProcessTree(pid) {
   });
 }
 
-function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } = {}) {
+function createIsolatedAppServer({
+  label = "test",
+  startupTimeoutMs = 120000,
+  authCredentials,
+} = {}) {
+  if (authCredentials !== undefined &&
+      (typeof authCredentials !== "string" || !authCredentials.includes(":"))) {
+    throw new Error("La credencial local de prueba debe tener el formato usuario:contraseña.");
+  }
+  const authorization = authCredentials === undefined
+    ? undefined
+    : `Basic ${Buffer.from(authCredentials, "utf8").toString("base64")}`;
   const runId = `${safeLabel(label)}-${randomUUID().slice(0, 8)}`;
   const runDirectory = path.join(ARTIFACTS_ROOT, runId);
   // En Windows TEMP puede usar un nombre corto, como FOODLO~1.
@@ -139,6 +150,11 @@ function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } =
 
     // Las pruebas locales no heredan credenciales ni configuración de Railway.
     delete env.EDITOR_AUTH_SHA256;
+    if (authCredentials !== undefined) {
+      env.EDITOR_AUTH_SHA256 = createHash("sha256")
+        .update(authCredentials, "utf8")
+        .digest("hex");
+    }
     env.NODE_ENV = "development";
     env.NEXT_TELEMETRY_DISABLED = "1";
     delete env.PORT;
@@ -177,6 +193,7 @@ function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } =
           libuvVersion: process.versions.uv,
           railwayEnvironmentVariablesRemoved: true,
           dotenvFilesCopied: false,
+          localAuthenticationEnabled: authCredentials !== undefined,
         },
         null,
         2,
@@ -237,6 +254,7 @@ function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } =
 
       try {
         const response = await fetch(url, {
+          headers: authorization === undefined ? {} : { Authorization: authorization },
           signal: AbortSignal.timeout(2000),
         });
         if (response.status === 200) return;
