@@ -23,6 +23,27 @@ function safeLabel(value) {
     .slice(0, 40) || "test";
 }
 
+function resolveTestTempRoot() {
+  const requestedRoot = process.env.TEST_APP_TEMP_ROOT ?? os.tmpdir();
+  if (!path.isAbsolute(requestedRoot)) {
+    throw new Error("TEST_APP_TEMP_ROOT debe ser una ruta absoluta fuera del repositorio.");
+  }
+  const repository = fs.realpathSync.native(PROJECT_ROOT);
+  const assertOutsideRepository = (candidate) => {
+    const relative = path.relative(repository, candidate);
+    if (relative === "" ||
+        (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`))) {
+      throw new Error(`El temporal debe quedar fuera del repositorio: ${candidate}. Configura TEST_APP_TEMP_ROOT en una carpeta hermana o en el temporal del sistema.`);
+    }
+  };
+  const absoluteRoot = path.resolve(requestedRoot);
+  assertOutsideRepository(absoluteRoot);
+  fs.mkdirSync(absoluteRoot, { recursive: true });
+  const canonicalRoot = fs.realpathSync.native(absoluteRoot);
+  assertOutsideRepository(canonicalRoot);
+  return canonicalRoot;
+}
+
 function shouldCopy(sourcePath) {
   const relativePath = path.relative(PROJECT_ROOT, sourcePath);
   if (!relativePath) return true;
@@ -127,13 +148,14 @@ function createIsolatedAppServer({
   const runDirectory = path.join(ARTIFACTS_ROOT, runId);
   // En Windows TEMP puede usar un nombre corto, como FOODLO~1.
   const temporaryRunDirectory = path.join(
-    fs.realpathSync.native(os.tmpdir()),
+    resolveTestTempRoot(),
     "unir-gen-ai-actividad-test-runs",
     runId,
   );
   const projectDirectory = path.join(temporaryRunDirectory, "project");
   const logPath = path.join(runDirectory, "server.log");
   const pidPath = path.join(runDirectory, "server.pid");
+  const startupPath = path.join(runDirectory, "startup.jsonl");
   const databasePath = path.join(projectDirectory, "editor.db");
 
   let prepared = false;
@@ -141,6 +163,25 @@ function createIsolatedAppServer({
   let childError = null;
   let currentPort = null;
   let logStream = null;
+
+  function recordStartup(phase, event, details = {}) {
+    const entry = { recordedAt: new Date().toISOString(), phase, event, ...details };
+    fs.appendFileSync(startupPath, `${JSON.stringify(entry)}\n`, "utf8");
+    console.log(`[${runId}] ${phase} ${event}${details.elapsedMs === undefined ? "" : ` ${details.elapsedMs}ms`}`);
+  }
+
+  function measureSyncPhase(phase, operation) {
+    const started = Date.now();
+    recordStartup(phase, "start");
+    try {
+      const result = operation();
+      recordStartup(phase, "end", { elapsedMs: Date.now() - started });
+      return result;
+    } catch (error) {
+      recordStartup(phase, "error", { elapsedMs: Date.now() - started, error: String(error) });
+      throw error;
+    }
+  }
 
   function childEnvironment(port) {
     const env = { ...process.env };
@@ -187,6 +228,8 @@ function createIsolatedAppServer({
           projectDirectory,
           databasePath,
           logPath,
+          startupPath,
+          startupTimeoutMs,
           turbopackRoot: projectDirectory,
           dependencyDirectory: path.join(projectDirectory, "node_modules"),
           nodeVersion: process.version,
@@ -202,14 +245,14 @@ function createIsolatedAppServer({
     );
 
     fs.appendFileSync(logPath, `[preparación] Copiando proyecto y dependencias a ${projectDirectory}\n`, "utf8");
-    fs.cpSync(PROJECT_ROOT, projectDirectory, {
+    measureSyncPhase("copy-project", () => fs.cpSync(PROJECT_ROOT, projectDirectory, {
       recursive: true,
       filter: shouldCopy,
-    });
-    fs.cpSync(sourceModules, path.join(projectDirectory, "node_modules"), {
+    }));
+    measureSyncPhase("copy-dependencies", () => fs.cpSync(sourceModules, path.join(projectDirectory, "node_modules"), {
       recursive: true,
       dereference: true,
-    });
+    }));
     setTestTurbopackRoot(projectDirectory);
 
     if (fs.existsSync(databasePath)) {
@@ -243,8 +286,11 @@ function createIsolatedAppServer({
   }
 
   async function waitUntilReady(url, processRef) {
+    const started = Date.now();
     const deadline = Date.now() + startupTimeoutMs;
     let lastError = "El servidor aún no respondió.";
+    let attempts = 0;
+    recordStartup("first-http", "start", { url });
 
     while (Date.now() < deadline) {
       if (childError) throw childError;
@@ -253,11 +299,15 @@ function createIsolatedAppServer({
       }
 
       try {
+        attempts += 1;
         const response = await fetch(url, {
           headers: authorization === undefined ? {} : { Authorization: authorization },
           signal: AbortSignal.timeout(2000),
         });
-        if (response.status === 200) return;
+        if (response.status === 200) {
+          recordStartup("first-http", "end", { elapsedMs: Date.now() - started, attempts, status: response.status });
+          return;
+        }
         lastError = `Next respondió HTTP ${response.status}.`;
       } catch (error) {
         lastError = error instanceof Error ? error.message : String(error);
@@ -266,6 +316,7 @@ function createIsolatedAppServer({
       await delay(250);
     }
 
+    recordStartup("first-http", "error", { elapsedMs: Date.now() - started, attempts, error: lastError });
     throw new Error(`Next no respondió a tiempo (${lastError}). Consulta ${logPath}`);
   }
 
@@ -309,10 +360,12 @@ function createIsolatedAppServer({
     });
     fs.writeFileSync(pidPath, `${child.pid}\n`, "utf8");
     logStream.write(`\n[next-start] pid=${child.pid} port=${currentPort} database=${databasePath}\n`);
+    recordStartup("next-process", "start", { pid: child.pid, port: currentPort });
 
     try {
       await waitUntilReady(`http://127.0.0.1:${currentPort}/`, child);
     } catch (error) {
+      recordStartup("next-process", "error", { error: String(error) });
       await stopNextProcess();
       throw error;
     }
@@ -356,14 +409,14 @@ function createIsolatedAppServer({
     async start() {
       if (child && child.exitCode === null) return api;
       prepareProject();
-      runMigrations();
+      measureSyncPhase("migrations", runMigrations);
       await startNextProcess();
       return api;
     },
     async restart() {
       if (!prepared) throw new Error("Inicia el servidor antes de reiniciarlo.");
       await stopNextProcess();
-      runMigrations();
+      measureSyncPhase("migrations", runMigrations);
       await startNextProcess();
       return api;
     },
@@ -385,6 +438,7 @@ function createIsolatedAppServer({
     projectDirectory,
     databasePath,
     logPath,
+    startupPath,
   };
 
   return api;

@@ -27,7 +27,7 @@ const test = base.extend({
         await app.close();
       }
     }
-  }, { timeout: 180000 }],
+  }, { timeout: 360000 }],
 });
 
 const bodyInput = (page) => page.getByRole("textbox", { name: "Contenido Markdown de la nota", exact: true });

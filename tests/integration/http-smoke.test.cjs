@@ -5,7 +5,7 @@ const { createIsolatedAppServer } = require("../support/isolated-app-server.cjs"
 
 test(
   "Next responde en loopback y consulta la SQLite aislada",
-  { timeout: 120000 },
+  { timeout: 300000 },
   async (t) => {
     const app = createIsolatedAppServer({ label: "http-smoke" });
     t.after(async () => app.close());

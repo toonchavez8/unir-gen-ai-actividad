@@ -193,7 +193,7 @@ export function AppHeader({
         <Button
           disabled={!hasDocument || saving}
           onClick={onSave}
-          title="Cada guardado crea una revisión en el historial."
+          title="Crea una revisión cuando cambia el título o el contenido."
         >
           <FiSave aria-hidden="true" size={16} />
           {saving ? "Guardando…" : "Guardar versión"}

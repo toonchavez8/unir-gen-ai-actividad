@@ -96,9 +96,9 @@ La salida formateada admite Markdown, enlaces HTTP/HTTPS y bloques de código Ja
 
 ### Historial
 
-La creación de una nota genera su revisión inicial. Cada pulsación de **Guardar versión** crea una revisión, aunque el contenido sea idéntico. Las revisiones se guardan en SQLite; el diálogo muestra las tres más recientes.
+La creación de una nota genera su revisión inicial. Guardar un cambio en el título o el cuerpo crea una revisión adicional. Repetir el mismo título y cuerpo conserva el documento, su fecha de modificación y todas sus revisiones. Las revisiones se guardan en SQLite; el diálogo muestra las tres más recientes.
 
-**Cargar como borrador** coloca una revisión en el editor en modo editable. No la guarda automáticamente: hay que pulsar **Guardar versión** para crear una revisión nueva.
+**Cargar como borrador** coloca una revisión en el editor en modo editable. Pulsa **Guardar versión** para guardar los cambios.
 
 ### Exportación
 

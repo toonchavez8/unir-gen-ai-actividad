@@ -42,7 +42,7 @@ test("T-13 alterna los tres modos y conserva el borrador con JavaScript resaltad
   expect(await readDocumentState(app, saved.id)).toEqual(before);
 });
 
-test("T-14 guarda con Control+S, persiste tras recargar y conserva el borrador ante un rechazo", async ({ page, app }) => {
+test("T-14 guarda con Control+S, persiste tras recargar y conserva el borrador ante un rechazo", async ({ page, app }, testInfo) => {
   await openEditor(page, app);
   let saved = await createNote(page, "T-14 · Versión 1", "# Versión 1 guardada con botón");
   await titleInput(page).fill("T-14 · Versión 2");
@@ -61,6 +61,7 @@ test("T-14 guarda con Control+S, persiste tras recargar y conserva el borrador a
   await titleInput(page).fill(draftTitle);
   await bodyInput(page).fill(draftBody);
 
+  const rejectionMessage = "T-14 · rechazo controlado del guardado";
   let rejectedRequests = 0;
   const rejectSave = async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
@@ -68,7 +69,7 @@ test("T-14 guarda con Control+S, persiste tras recargar y conserva el borrador a
     await route.fulfill({
       status: 503,
       contentType: "application/json",
-      body: JSON.stringify({ error: "T-14 · rechazo controlado del guardado" }),
+      body: JSON.stringify({ error: rejectionMessage }),
     });
   };
   const saveUrl = `${app.url}${documentRoute(saved.id)}`;
@@ -76,8 +77,25 @@ test("T-14 guarda con Control+S, persiste tras recargar y conserva el borrador a
   try {
     const rejected = page.waitForResponse((response) => isDocumentResponse(response, saved.id, "PUT"));
     await bodyInput(page).press("Control+s");
-    expect((await rejected).status()).toBe(503);
-    await expect(page.getByRole("alert")).toContainText("T-14 · rechazo controlado del guardado");
+    const rejectedResponse = await rejected;
+    expect(rejectedResponse.status()).toBe(503);
+    const afterRejection = await readDocumentState(app, saved.id);
+    await testInfo.attach("T-14-rechazo-y-persistencia", {
+      body: JSON.stringify({
+        preparedStatus: 503,
+        observedStatus: rejectedResponse.status(),
+        before: beforeFailure,
+        after: afterRejection,
+      }, null, 2),
+      contentType: "application/json",
+    });
+    const errorAlert = page.getByRole("alert").filter({
+      has: page.getByRole("button", { name: "Cerrar mensaje", exact: true }),
+    });
+    await expect(errorAlert).toHaveCount(1);
+    await expect(errorAlert).toBeVisible();
+    await expect(errorAlert).toContainText(rejectionMessage);
+    expect(afterRejection).toEqual(beforeFailure);
     await expect(bodyInput(page)).toBeEnabled();
     await expect(bodyInput(page)).toHaveValue(draftBody);
     await expect(titleInput(page)).toHaveValue(draftTitle);

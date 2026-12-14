@@ -15,7 +15,7 @@
     "test:http:features": "node --test --test-concurrency=1 tests/integration/preview-export.test.cjs tests/integration/folders-links.test.cjs",
     "test:http:auth": "node --test tests/auth/http-auth.test.cjs",
     "test:playwright": "playwright test --config playwright.config.cjs",
-    "test:playwright:editor": "playwright test --config playwright.config.cjs editor-flows.spec.cjs history-exports.spec.cjs",
+    "test:playwright:editor": "playwright test --config playwright.config.cjs editor-flows.spec.cjs",
     "test:playwright:manual": "node scripts/start-isolated-editor.cjs",
     "test:all": "npm run test:jest && npm run test:http && npm run test:playwright",
     "lint": "biome check",

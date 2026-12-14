@@ -10,6 +10,8 @@ Los escenarios de navegador T-13 a T-17, sus selectores, comandos y la comprobac
 
 El harness elige una **copia aislada del proyecto por caso**, guardada bajo `%TEMP%`, sin modificar `path.mjs`:
 
+Se puede elegir el directorio base con `TEST_APP_TEMP_ROOT`. El harness resuelve la ruta real y exige que esté fuera del repositorio. Los tiempos por fase se registran en `startup.jsonl`. La investigación de los timeouts y el comando focalizado están en [actividad-02-arranque.md](actividad-02-arranque.md).
+
 1. Resuelve la ruta real de `%TEMP%` y copia el proyecto a `unir-gen-ai-actividad-test-runs/<id>/project` bajo esa ruta. Esto evita que Next reciba una ruta corta de Windows como `FOODLO~1`.
 2. Omite `.next`, `.swc`, `.git`, archivos `.env*`, las bases SQLite y `artifacts`. Copia el `node_modules` ya instalado como archivos de la copia, sin junction ni instalación adicional. Cada ejecución usa más tiempo y espacio al preparar las dependencias.
 3. Fija `turbopack.root` solo en la configuración de la copia. El código y las dependencias quedan bajo la misma raíz.
@@ -53,7 +55,7 @@ T-02 cierra el primer proceso y espera su terminación antes de iniciar el segun
 
 T-04 prepara A → B, B → A, B → C y A → C. Tras borrar B exige que desaparezcan todas sus revisiones y los tres vínculos que la involucran, mientras A, C, sus revisiones y A → C se conservan.
 
-T-09b prepara cuatro revisiones, toma el título y cuerpo del último GET y envía el PUT idéntico. Compara `COUNT(*)`, `MAX(version)` y las filas de revisión. La consulta directa cubre todo el historial, incluido lo que queda fuera de las tres revisiones devueltas por la API. El criterio aprobado exige conservarlo. La lectura del handler sugiere que agregará una revisión y que la aserción fallará al ejecutarla.
+T-09b prepara cuatro revisiones, toma el título y cuerpo del último GET y envía el PUT idéntico. Compara `COUNT(*)`, `MAX(version)` y las filas de revisión. La consulta directa cubre todo el historial, incluido lo que queda fuera de las tres revisiones devueltas por la API. La ejecución compartida confirmó un aumento de 4 a 5. El handler ahora compara los datos dentro de la transacción y devuelve la nota existente ante un guardado idéntico. La corrección está pendiente de ejecución. La ficha y sus evidencias están en [hallazgos de T-09b y T-14](actividad-02-hallazgos-t09b-t14.md).
 
 Para ejecutar el grupo HTTP completo en PowerShell, con los archivos en secuencia y un servidor por caso, usa
 

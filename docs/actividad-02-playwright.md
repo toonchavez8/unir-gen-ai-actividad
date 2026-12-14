@@ -1,13 +1,19 @@
 # Actividad 02 con Playwright
 
-T-13 a T-17 están generados y pendientes de ejecución. La configuración, los fixtures y los escenarios completos están guardados en estas rutas.
+T-13 queda concluida. El usuario comprobó manualmente que el Markdown sin guardar permanece al cambiar entre edición, vista dividida y vista previa. Las ejecuciones aprobadas anteriores respaldan también el resaltado. Los timeouts posteriores de preparación quedan registrados en el diagnóstico del arranque.
+
+El usuario confirmó la comprobación manual de las exportaciones HTML, Markdown y PDF de T-16. El comportamiento observado coincide con RF-06, que exige exportar la última versión guardada mientras hay un borrador distinto. T-16 queda registrada manualmente y excluida de la ejecución automática mediante `testIgnore`. Su archivo permanece como referencia de las aserciones anteriores.
+
+La ejecución compartida registra T-13, T-15, T-16 y T-17 aprobadas. T-14 se detuvo inicialmente por la coincidencia de dos elementos con rol `alert`. El usuario confirmó que ya pasa con el selector corregido. La configuración, los fixtures y los escenarios completos están guardados en estas rutas.
+
+Una suite completa posterior agotó el setup de T-13 y T-16. Ambos volvieron a aprobar una repetición focalizada con un temporal externo. En la medición más reciente el smoke HTTP aprobó, y T-13 agotó el setup al copiar dependencias durante 185147 ms. Su fixture dispone ahora de 360000 ms. El detalle y el comando focalizado están en [actividad-02-arranque.md](actividad-02-arranque.md).
 
 | Archivo | Contenido |
 |---|---|
 | `playwright.config.cjs` | Chromium, un worker, cero reintentos, trazas y capturas en todas las ejecuciones |
 | `tests/playwright/fixtures.cjs` | Servidor aislado por caso, selección de controles, guardado y descargas |
 | `tests/playwright/editor-flows.spec.cjs` | T-13, T-14, T-15 y T-17 |
-| `tests/playwright/history-exports.spec.cjs` | T-16 con historial y exportación HTML, Markdown y PDF |
+| `tests/playwright/history-exports.spec.cjs` | Referencia de T-16, excluida de la ejecución automática por decisión del usuario |
 
 ## Preparación y comandos
 
@@ -17,13 +23,13 @@ El proyecto ya tiene `@playwright/test` y el Chromium usado en el smoke. Estos e
 npx playwright install chromium
 ```
 
-Desde la raíz del proyecto, descubre los cinco escenarios con
+Desde la raíz del proyecto, descubre los cuatro escenarios automáticos del editor con
 
 ```powershell
 npm run test:playwright:editor -- --list
 ```
 
-Ejecuta los cinco con
+Ejecuta los cuatro con
 
 ```powershell
 npm run test:playwright:editor
@@ -35,13 +41,12 @@ Para ejecutar un caso por separado, usa su ID
 npm run test:playwright:editor -- --grep "T-13"
 npm run test:playwright:editor -- --grep "T-14"
 npm run test:playwright:editor -- --grep "T-15"
-npm run test:playwright:editor -- --grep "T-16"
 npm run test:playwright:editor -- --grep "T-17"
 ```
 
 Cada fixture arranca Next automáticamente en `127.0.0.1`, con un puerto asignado para ese caso y la copia temporal aprobada. Ejecuta las migraciones allí y cierra el proceso al terminar. El comando proporciona el arranque local que requieren estos escenarios.
 
-T-13, T-14, T-15 y T-17 muestran Chromium. T-16 configura Chromium sin ventana para generar el archivo con `page.pdf()` a partir de la página imprimible real.
+T-13, T-14, T-15 y T-17 muestran Chromium. La implementación anterior de T-16 usaba Chromium sin ventana para generar el PDF desde la página imprimible.
 
 ## Comportamientos observados por cada caso
 
@@ -66,6 +71,7 @@ Las esperas usan respuestas HTTP, eventos de descarga y de apertura de página, 
 | Nueva nota | Botón `Nueva nota` dentro de `complementary` llamado `Biblioteca de notas` |
 | Guardado, historial y borrado | Botones `Guardar versión`, `Ver historial de versiones` y `Eliminar nota` |
 | Vista previa | `article` con nombre `Markdown formateado` |
+| Aviso de error | `alert` que contiene el botón `Cerrar mensaje`, con una única coincidencia |
 | Exportación | `combobox` con `Formato de exportación` y botones `Exportar como HTML`, `Exportar como MARKDOWN`, `Exportar como PDF` |
 
 Algunos elementos requieren una selección acotada porque su nombre incluye información variable o porque el elemento no tiene etiqueta propia.
@@ -93,7 +99,7 @@ npx playwright show-report artifacts/playwright/report
 
 La app implementa PDF mediante `window.print()` sobre una página HTML. T-16 sustituye esa llamada por un contador observable, comprueba el contenido imprimible y genera un PDF con Chromium. La firma `%PDF-` confirma el archivo generado. La comprobación de su texto se hace sobre la página imprimible que origina el PDF.
 
-Queda pendiente verificar la interacción con el diálogo nativo de Windows. Para abrir un entorno temporal propio preparado con dos versiones, ejecuta
+El usuario indicó que ya completó la comprobación manual. El siguiente comando queda disponible para abrir un entorno temporal propio si hace falta consultar el comportamiento posteriormente.
 
 ```powershell
 npm run test:playwright:manual

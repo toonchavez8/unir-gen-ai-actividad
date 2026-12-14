@@ -76,6 +76,10 @@ export const PUT = withEditorAuth(async function PUT(
 
     if (!currentDocument) return null;
 
+    if (currentDocument.title === title && currentDocument.body === body) {
+      return currentDocument;
+    }
+
     const [latestRevision] = tx
       .select({ version: documentRevisions.version })
       .from(documentRevisions)
