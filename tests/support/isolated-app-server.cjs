@@ -290,6 +290,7 @@ function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } =
       fs.appendFileSync(logPath, `\n[spawn error]\n${error.stack || error}\n`, "utf8");
     });
     fs.writeFileSync(pidPath, `${child.pid}\n`, "utf8");
+    logStream.write(`\n[next-start] pid=${child.pid} port=${currentPort} database=${databasePath}\n`);
 
     try {
       await waitUntilReady(`http://127.0.0.1:${currentPort}/`, child);
@@ -313,11 +314,14 @@ function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } =
 
       if (!(await waitForExit(processRef, 10000))) {
         processRef.kill("SIGKILL");
-        await waitForExit(processRef, 10000);
+        if (!(await waitForExit(processRef, 10000))) {
+          throw new Error(`No se confirmó el cierre de Next, PID ${processRef.pid}. Consulta ${logPath}`);
+        }
       }
     }
 
     if (logStream) {
+      logStream.write(`\n[next-stop] pid=${processRef.pid} exitCode=${processRef.exitCode} signal=${processRef.signalCode}\n`);
       processRef.stdout?.unpipe(logStream);
       processRef.stderr?.unpipe(logStream);
       await new Promise((resolve) => logStream.end(resolve));
@@ -353,6 +357,9 @@ function createIsolatedAppServer({ label = "test", startupTimeoutMs = 120000 } =
     },
     get port() {
       return currentPort;
+    },
+    get processId() {
+      return child?.pid ?? null;
     },
     runId,
     runDirectory,

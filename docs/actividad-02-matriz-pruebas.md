@@ -4,7 +4,9 @@
 **Fecha:** 13 de diciembre de 2026  
 **Estado inicial:** las pruebas están pendientes de ejecución.
 
-La configuración del smoke harness y sus comandos están en [docs/actividad-02-harness.md](actividad-02-harness.md). El smoke de Jest pasó; los grupos HTTP y Playwright aún no han completado el arranque de Next. Ningún criterio de aceptación T-01 a T-18 se marca como probado por estos smokes.
+La configuración del harness y sus comandos están en [docs/actividad-02-harness.md](actividad-02-harness.md). El smoke de Jest pasó. Los logs de las ejecuciones `http-smoke-5000e548` y `playwright-editor-smoke-4df120f5` muestran que Next respondió HTTP 200 en el entorno temporal. El primero también registra HTTP 200 para `/api/documents`. Los casos de aceptación T-01 a T-18 siguen pendientes.
+
+Se generaron los casos HTTP T-01 a T-04 y T-09 en `tests/integration/documents.test.cjs` y `tests/integration/revisions.test.cjs`. T-09a comprueba revisión inicial y cambios reales. T-09b ejecuta por separado el PUT idéntico y exige conservar todas las revisiones. Su estado de ejecución sigue pendiente. Cada caso usa un servidor y una SQLite propios. T-02 conserva su archivo entre dos procesos consecutivos y T-04 añade C y A → C para comprobar que el borrado de B conserva una relación ajena.
 
 ## Alcance y seguimiento
 

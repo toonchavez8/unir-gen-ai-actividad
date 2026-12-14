@@ -1,6 +1,6 @@
 # Actividad 02: harness mínimo de pruebas
 
-Esta configuración deja un caso de humo para cada grupo: Jest unitario, integración HTTP y navegador con Playwright. No representa la suite completa T-01 a T-18.
+La configuración incluye un smoke de Jest, uno de HTTP y uno de Playwright. El grupo HTTP también contiene T-01 a T-04 y T-09, con dos pruebas independientes para este último requisito.
 
 ## Aislamiento de SQLite
 
@@ -26,8 +26,7 @@ El smoke de Jest usa `makeExportFilename` para comprobar descubrimiento y transf
 
 - Jest descubrió el test y el smoke unitario pasó.
 - Los primeros logs de HTTP y Playwright mostraron que Turbopack no pudo resolver `next/package.json` a través del junction de `node_modules` y que el monitor de archivos de Windows abortó con el código `3221226505`. La raíz adicional hizo que el error de resolución dejara de aparecer, pero el monitor siguió fallando con `Assertion failed: !_wcsnicmp(filename, dir, dirlen)` en `src\win\fs-event.c`. Las migraciones se completaron en ambas ejecuciones nuevas.
-- El harness ahora usa una ruta temporal normalizada y copia las dependencias dentro de esa misma raíz. Falta volver a ejecutar HTTP y Playwright para confirmar el arranque.
-- Logs más recientes: `artifacts/test-runs/http-smoke-c41c0273/server.log` y `artifacts/test-runs/playwright-editor-smoke-6be1f99f/server.log`.
+- El harness usa una ruta temporal normalizada y copia las dependencias dentro de esa misma raíz. Los logs posteriores `http-smoke-5000e548/server.log` y `playwright-editor-smoke-4df120f5/server.log`, bajo `artifacts/test-runs/`, muestran HTTP 200 en `/`. El primero también registra HTTP 200 en `/api/documents`.
 
 ## Comandos después de aplicar los archivos
 
@@ -43,6 +42,36 @@ npm run test:playwright
 ```
 
 El primer comando agrega las dependencias y actualiza `package-lock.json`; no se ha ejecutado aquí. `test:playwright` muestra Chromium con ventana para que se vea la apertura del editor.
+
+## Casos HTTP de documentos e historial
+
+`tests/integration/documents.test.cjs` contiene T-01 a T-04. `tests/integration/revisions.test.cjs` contiene T-09a, para revisión inicial y cambios reales, y T-09b, para el guardado idéntico. Cada test crea su propia copia y SQLite temporal. Las mutaciones se realizan por HTTP y las comprobaciones directas de SQLite abren el archivo del caso en modo lectura.
+
+T-02 cierra el primer proceso y espera su terminación antes de iniciar el segundo con la misma copia y base. Comprueba los PID y recupera la nota por ID. `server.log` registra el inicio y cierre de cada proceso.
+
+T-04 prepara A → B, B → A, B → C y A → C. Tras borrar B exige que desaparezcan todas sus revisiones y los tres vínculos que la involucran, mientras A, C, sus revisiones y A → C se conservan.
+
+T-09b prepara cuatro revisiones, toma el título y cuerpo del último GET y envía el PUT idéntico. Compara `COUNT(*)`, `MAX(version)` y las filas de revisión. La consulta directa cubre todo el historial, incluido lo que queda fuera de las tres revisiones devueltas por la API. El criterio aprobado exige conservarlo. La lectura del handler sugiere que agregará una revisión y que la aserción fallará al ejecutarla.
+
+Para ejecutar el grupo HTTP completo en PowerShell, con los archivos en secuencia y un servidor por caso, usa
+
+```powershell
+npm run test:http
+```
+
+Para ejecutar solo T-09a y T-09b, usa
+
+```powershell
+npm run test:http:t09
+```
+
+Para ejecutar únicamente el guardado idéntico, usa
+
+```powershell
+node --test --test-name-pattern="^T-09b" tests/integration/revisions.test.cjs
+```
+
+Los casos registran las peticiones y respuestas en `artifacts/test-runs/<id>/http.jsonl`. Los conteos, las revisiones y los datos de procesos comprobados quedan en `checks.jsonl` para los casos que generan esas evidencias. La terminal muestra la ruta de la SQLite y de los artefactos de cada caso. Estos tests están generados y pendientes de ejecución por el usuario.
 
 ## Salidas y cierre
 
