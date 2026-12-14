@@ -10,6 +10,7 @@
     "prestart": "npm run db:migrate",
     "start": "next start",
     "test:jest": "jest --config jest.config.cjs --runInBand",
+    "test:jest:markdown": "jest --config jest.config.cjs --runInBand --runTestsByPath tests/unit/markdown-format.test.cjs tests/unit/markdown-policy.test.cjs",
     "test:http": "node --test --test-concurrency=1 tests/integration/http-smoke.test.cjs tests/integration/documents.test.cjs tests/integration/revisions.test.cjs tests/integration/preview-export.test.cjs tests/integration/folders-links.test.cjs",
     "test:http:t09": "node --test tests/integration/revisions.test.cjs",
     "test:http:features": "node --test --test-concurrency=1 tests/integration/preview-export.test.cjs tests/integration/folders-links.test.cjs",
@@ -17,7 +18,7 @@
     "test:playwright": "playwright test --config playwright.config.cjs",
     "test:playwright:editor": "playwright test --config playwright.config.cjs editor-flows.spec.cjs",
     "test:playwright:manual": "node scripts/start-isolated-editor.cjs",
-    "test:all": "npm run test:jest && npm run test:http && npm run test:playwright",
+    "test:all": "npm run test:jest && npm run test:http && npm run test:http:auth && npm run test:playwright",
     "lint": "biome check",
     "format": "biome format --write"
   },

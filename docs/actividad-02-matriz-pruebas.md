@@ -2,7 +2,7 @@
 
 **Versión:** 1.0  
 **Fecha:** 13 de diciembre de 2026  
-**Estado:** T-09b verificada con sus artefactos posteriores al parche y T-14 aprobada según confirmación del usuario. T-05 y T-06 siguen pendientes.
+**Estado:** casos individuales concluidos. La última salida conjunta registra Jest 3/3 y HTTP 12/12. Faltan los resúmenes de autenticación y Playwright de esa ejecución para cerrar el conjunto.
 
 La configuración del harness y sus comandos están en [docs/actividad-02-harness.md](actividad-02-harness.md). El smoke de Jest pasó. Los logs de las ejecuciones `http-smoke-5000e548` y `playwright-editor-smoke-4df120f5` muestran que Next respondió HTTP 200 en el entorno temporal. El primero también registra HTTP 200 para `/api/documents`.
 
@@ -14,14 +14,14 @@ Playwright registró T-13, T-15, T-16 y T-17 aprobadas en el paso 8. T-14 falló
 
 Una suite completa posterior agotó el fixture de T-13 y T-16 antes de sus aserciones. La repetición focalizada con un temporal externo volvió a aprobar ambos casos. En la última medición, el smoke `2e4e2e48` aprobó en unos 180 segundos. T-13 volvió a agotar el fixture porque copiar dependencias consumió 185147 ms. Su presupuesto de setup se amplió a 360000 ms. El usuario confirmó después que el borrador se conserva al alternar entre edición, dividida y vista previa. T-13 queda concluida con esa comprobación manual y las ejecuciones funcionales previas. T-16 también queda registrada como comprobación manual. El diagnóstico del arranque está en [actividad-02-arranque.md](actividad-02-arranque.md).
 
-## Casos pendientes
+## Cierre de los últimos casos unitarios
 
-| Caso | Prioridad | Comprobación pendiente |
+| Caso | Prioridad | Resultado compartido |
 |---|---|---|
-| T-05 | Media | Prueba unitaria del formato Markdown admitido, resaltado JavaScript y legibilidad del código con lenguaje desconocido. |
-| T-06 | Alta | Prueba unitaria del HTML literal escapado y de enlaces relativos o `mailto:` sin destino activo. |
+| T-05 | Media | Aprobada. PASS en markdown-format.test.cjs, dentro de Jest 3/3 de la ejecución conjunta. |
+| T-06 | Alta | Aprobada. PASS en markdown-policy.test.cjs, dentro de Jest 3/3 de la ejecución conjunta. |
 
-En `tests/unit/` solo está `runner-smoke.test.cjs`, que comprueba el runner y una función de nombres de exportación. T-05 y T-06 requieren sus casos y resultados específicos. Los otros casos tienen resultados aprobados o cierre manual registrados, incluido T-18 opcional. Las diferencias de interfaz de RF-08 y RF-09 siguen documentadas como límites de cobertura.
+T-05 y T-06 están implementadas en `tests/unit/markdown-format.test.cjs` y `tests/unit/markdown-policy.test.cjs` y aprobaron la salida compartida. El smoke unitario también aprobó. El grupo HTTP terminó con 12/12, incluida T-09b con count=4 y latestVersion=4 conservados. Los otros casos tienen resultados aprobados o cierre manual registrados, incluido T-18 opcional. La ejecución conjunta queda pendiente de adjuntar sus resúmenes de autenticación y Playwright. Los pasos para repetir todo en una copia limpia están en [el README de pruebas](../tests/README.md). Las diferencias de interfaz de RF-08 y RF-09 siguen documentadas como límites de cobertura.
 
 ## Alcance y seguimiento
 
@@ -60,8 +60,8 @@ Para anotar el avance, actualizaremos la columna **Seguimiento** con uno de esto
 
 | ID | Requisito | Prioridad | Motivo | Nivel | Preparación | Acción | Resultado esperado aprobado | Cómo se verificará | Seguimiento |
 |---|---|---|---|---|---|---|---|---|---|
-| T-05 | RF-05 | Media | Comprueba el formato y la legibilidad del Markdown admitido. | Unitaria | Preparar Markdown con encabezado, lista, enlace HTTP/HTTPS, JavaScript y un lenguaje desconocido. | Pasar el contenido por el renderizador. | Se generan los elementos formateados; JavaScript tiene resaltado y el código de lenguaje desconocido sigue legible. | Revisar estructura semántica, enlace, clases de resaltado y texto del bloque desconocido. | Pendiente. Evidencia: _por anotar_. |
-| T-06 | RF-05 | Alta | Comprueba el tratamiento del HTML y los destinos no permitidos. | Unitaria | Preparar HTML literal, un enlace relativo y otro `mailto:`. | Renderizar el contenido y examinar la salida. | El HTML escrito se muestra como texto; los destinos relativo y `mailto:` no quedan como enlaces activos. | Comprobar que el HTML está escapado y que esos destinos no producen enlaces activos. | Pendiente. Evidencia: _por anotar_. |
+| T-05 | RF-05 | Media | Comprueba el formato y la legibilidad del Markdown admitido. | Unitaria | Preparar Markdown con encabezado, lista, enlace HTTP/HTTPS, JavaScript y un lenguaje desconocido. | Pasar el contenido por el renderizador. | Se generan los elementos formateados; JavaScript tiene resaltado y el código de lenguaje desconocido sigue legible. | Revisar estructura semántica, enlace, clases de resaltado y texto del bloque desconocido. | Aprobada. PASS en markdown-format.test.cjs, dentro de Jest 3/3 de la ejecución conjunta. |
+| T-06 | RF-05 | Alta | Comprueba el tratamiento del HTML y los destinos no permitidos. | Unitaria | Preparar HTML literal, un enlace relativo y otro `mailto:`. | Renderizar el contenido y examinar la salida. | El HTML escrito se muestra como texto; los destinos relativo y `mailto:` no quedan como enlaces activos. | Comprobar que el HTML está escapado y que esos destinos no producen enlaces activos. | Aprobada. PASS en markdown-policy.test.cjs, dentro de Jest 3/3 de la ejecución conjunta. |
 
 ## Pruebas de navegador
 

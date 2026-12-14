@@ -24,7 +24,7 @@ El método `restart()` detiene Next, vuelve a aplicar las migraciones y arranca 
 
 La copia no contiene la `editor.db` de trabajo ni hereda la ruta de Railway. El directorio temporal de cada ejecución y su base se conservan para revisión; el registro y el manifiesto quedan bajo `artifacts/test-runs/<id>/`.
 
-El smoke de Jest usa `makeExportFilename` para comprobar descubrimiento y transformación de TypeScript. La primera ejecución del renderizador Markdown llegó a descubrirse, pero Jest no pudo cargar la dependencia ESM `htmlparser2` que importa `sanitize-html`. Por eso el smoke no cubre T-05 ni T-06; esos criterios siguen pendientes de una estrategia de integración compatible con ESM.
+El smoke de Jest usa `makeExportFilename` para comprobar descubrimiento y transformación de TypeScript. La primera ejecución del renderizador falló al cargar `htmlparser2`, una dependencia ESM. Ahora `jest.config.cjs` permite transformar esa cadena de dependencias con SWC y se prepararon T-05 y T-06 contra el renderizador real. Los casos y la configuración están pendientes de ejecución. Sus comandos y el cierre conjunto de la suite están en [actividad-02-renderizador.md](actividad-02-renderizador.md).
 
 ## Avance compartido
 
