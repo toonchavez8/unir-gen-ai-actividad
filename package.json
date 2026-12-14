@@ -9,6 +9,10 @@
     "build": "next build",
     "prestart": "npm run db:migrate",
     "start": "next start",
+    "test:jest": "jest --config jest.config.cjs --runInBand",
+    "test:http": "node --test tests/integration/http-smoke.test.cjs",
+    "test:playwright": "playwright test --config playwright.config.cjs",
+    "test:all": "npm run test:jest && npm run test:http && npm run test:playwright",
     "lint": "biome check",
     "format": "biome format --write"
   },
@@ -27,6 +31,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/better-sqlite3": "9.6.0",
     "@types/node": "^26.6.12",
@@ -34,6 +39,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
     "drizzle-kit": "0.31.11",
+    "jest": "^30.5.2",
     "tailwindcss": "4.3.5",
     "typescript": "^7.0.2"
   }
